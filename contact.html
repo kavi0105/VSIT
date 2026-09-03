@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="Contact VSIT — VS Information Technology. Visit our store, call us or send a message. Located in Colombo, Sri Lanka."/>
+<title>Contact Us | VSIT - VS Information Technology</title>
+<link rel="stylesheet" href="style.css"/>
+<link rel="icon" href="logo.jpg"/>
+<style>
+.success-banner {
+  display:none; background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.3);
+  border-radius:12px; padding:16px 20px; color:#4ade80; font-size:.9rem;
+  margin-top:16px; align-items:center; gap:10px;
+}
+.success-banner.show { display:flex; }
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <a href="index.html" class="nav-logo">
+    <img src="logo.jpg" alt="VSIT Logo"/>
+  </a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="products.html">Products</a></li>
+    <li><a href="about.html">About Us</a></li>
+    <li><a href="contact.html" class="active">Contact</a></li>
+    <li><a href="checkout.html" class="nav-cta">🛒 Checkout</a></li>
+  </ul>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark/light mode" title="Toggle dark/light mode">
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      <span class="toggle-icon" id="toggle-icon">🌙</span>
+    </button>
+    <div class="nav-cart" onclick="window.location='checkout.html'">
+      🛒 Cart <span class="cart-count" id="cartCount">0</span>
+    </div>
+    <div class="hamburger" onclick="toggleNav()"><span></span><span></span><span></span></div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="section-label">Get In Touch</div>
+  <h1>We're Here to <span class="grad">Help You</span></h1>
+  <p>Visit our store, give us a call or drop a message — we'll respond within hours</p>
+</div>
+
+<section>
+  <div class="contact-grid">
+    <!-- CONTACT INFO -->
+    <div class="contact-info">
+      <div class="contact-card">
+        <div class="contact-icon">📍</div>
+        <div>
+          <h4>Our Store Address</h4>
+          <p>VS Information Technology<br/>No. 45, Galle Road, Dehiwala<br/>Colombo 10300<br/>Sri Lanka 🇱🇰</p>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">📞</div>
+        <div>
+          <h4>Call / WhatsApp</h4>
+          <p><a href="tel:+94112345678">+94 11 234 5678</a><br/><a href="tel:+94771234567">+94 77 123 4567</a><br/>Mon – Sat: 9:00 AM – 7:00 PM</p>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">✉️</div>
+        <div>
+          <h4>Email Us</h4>
+          <p><a href="mailto:info@vsit.in">info@vsit.in</a><br/><a href="mailto:support@vsit.in">support@vsit.in</a><br/>We reply within 2 hours</p>
+        </div>
+      </div>
+      <div class="contact-card">
+        <div class="contact-icon">🕐</div>
+        <div>
+          <h4>Business Hours</h4>
+          <p>Monday – Saturday: 9:00 AM – 7:00 PM<br/>Sunday: 10:00 AM – 4:00 PM<br/>Public Holidays: Closed</p>
+        </div>
+      </div>
+
+      <!-- SOCIAL -->
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px;">
+        <h4 style="margin-bottom:16px;font-size:.9rem;font-weight:700;">Follow Us</h4>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <a href="#" style="display:flex;align-items:center;gap:8px;background:var(--dark3);border:1px solid var(--border);padding:10px 16px;border-radius:10px;text-decoration:none;color:var(--text);font-size:.85rem;transition:all .3s;" onmouseover="this.style.borderColor='#4361ee'" onmouseout="this.style.borderColor='var(--border)'">📘 Facebook</a>
+          <a href="#" style="display:flex;align-items:center;gap:8px;background:var(--dark3);border:1px solid var(--border);padding:10px 16px;border-radius:10px;text-decoration:none;color:var(--text);font-size:.85rem;transition:all .3s;" onmouseover="this.style.borderColor='#e63946'" onmouseout="this.style.borderColor='var(--border)'">📸 Instagram</a>
+          <a href="#" style="display:flex;align-items:center;gap:8px;background:var(--dark3);border:1px solid var(--border);padding:10px 16px;border-radius:10px;text-decoration:none;color:var(--text);font-size:.85rem;transition:all .3s;" onmouseover="this.style.borderColor='#25d366'" onmouseout="this.style.borderColor='var(--border)'">💬 WhatsApp</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTACT FORM -->
+    <div class="contact-form-wrap">
+      <h3>Send Us a Message</h3>
+      <form id="contactForm" onsubmit="submitForm(event)">
+        <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <div class="form-group">
+            <label>Your Name *</label>
+            <input type="text" id="fname" placeholder="Full Name" required/>
+          </div>
+          <div class="form-group">
+            <label>Phone Number *</label>
+            <input type="tel" id="fphone" placeholder="+94 7X XXX XXXX" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="femail" placeholder="you@email.com"/>
+        </div>
+        <div class="form-group">
+          <label>Subject *</label>
+          <select id="fsubject" required style="background:var(--dark3);border:1px solid var(--border);color:var(--text);padding:12px 16px;border-radius:10px;font-size:.9rem;font-family:'Inter',sans-serif;width:100%;">
+            <option value="">Select a subject...</option>
+            <option>Product Inquiry</option>
+            <option>Price Quote Request</option>
+            <option>CCTV Installation</option>
+            <option>AMC Services</option>
+            <option>Technical Support</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Message *</label>
+          <textarea id="fmessage" placeholder="Tell us how we can help you..." required></textarea>
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%;padding:14px;font-size:1rem;">
+          Send Message 🚀
+        </button>
+        <div class="success-banner" id="successBanner">
+          ✅ Thank you! Your message has been sent. We'll contact you within 2 hours.
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div style="margin-top:50px;">
+    <div class="section-label" style="margin-bottom:16px;">Find Us on Map</div>
+    <h2 style="font-size:1.6rem;font-weight:800;margin-bottom:20px;">Visit Our <span class="grad">Store</span></h2>
+    <div class="map-wrap" style="height:380px;">
+      <!-- Google Maps embed — VSIT Sri Lanka location -->
+      <iframe
+        src="https://maps.google.com/maps?q=6.879078,79.874532&z=17&output=embed"
+        width="100%" height="100%" style="border:0;" allowfullscreen=""
+        loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        title="VSIT Store Location - Colombo, Sri Lanka">
+      </iframe>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;">
+      <a href="https://maps.app.goo.gl/SZfmwZH4bbo1NdVY7" target="_blank" class="btn-primary" style="font-size:.85rem;padding:10px 20px;">
+        📍 Open in Google Maps
+      </a>
+      <a href="https://maps.app.goo.gl/SZfmwZH4bbo1NdVY7" target="_blank" class="btn-secondary" style="font-size:.85rem;padding:10px 20px;">
+        🧭 Get Directions
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section style="background:var(--dark2);margin:0;padding:80px 5%;">
+  <div class="section-header">
+    <div class="section-label">FAQ</div>
+    <h2 class="section-title">Frequently Asked <span class="grad">Questions</span></h2>
+  </div>
+  <div style="max-width:800px;margin:0 auto;display:grid;gap:16px;">
+    <div id="faq1" class="feature-card" style="cursor:pointer;" onclick="toggleFaq('faq1a')">
+      <h3 style="font-size:1rem;">Do you provide home delivery and installation?</h3>
+      <p id="faq1a" style="margin-top:12px;display:none;color:var(--muted);font-size:.88rem;">Yes! We offer delivery and professional installation services across Colombo and Western Province. Same-day delivery is available for in-stock items within Colombo city limits.</p>
+    </div>
+    <div id="faq2" class="feature-card" style="cursor:pointer;" onclick="toggleFaq('faq2a')">
+      <h3 style="font-size:1rem;">What brands do you carry?</h3>
+      <p id="faq2a" style="margin-top:12px;display:none;color:var(--muted);font-size:.88rem;">We are authorized dealers for HP, Dell, Lenovo, Asus, Epson, Canon, Hikvision, CP Plus, Dahua, ZKTeco, TP-Link, Cisco and many more top international brands.</p>
+    </div>
+    <div id="faq3" class="feature-card" style="cursor:pointer;" onclick="toggleFaq('faq3a')">
+      <h3 style="font-size:1rem;">Do you offer EMI options?</h3>
+      <p id="faq3a" style="margin-top:12px;display:none;color:var(--muted);font-size:.88rem;">Yes, we have 0% EMI options available on select products through major credit cards and Bajaj Finserv financing. Visit our store or call us to know more.</p>
+    </div>
+    <div id="faq4" class="feature-card" style="cursor:pointer;" onclick="toggleFaq('faq4a')">
+      <h3 style="font-size:1rem;">What is your warranty policy?</h3>
+      <p id="faq4a" style="margin-top:12px;display:none;color:var(--muted);font-size:.88rem;">All products come with manufacturer warranty. We also offer extended warranty and AMC plans. Our service center handles warranty claims with priority turnaround times.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="index.html" class="nav-logo"><img src="logo.jpg" alt="VSIT"/><span>VSIT</span></a>
+      <p>VS Information Technology — Your trusted technology partner in Sri Lanka 🇱🇰.</p>
+      <div class="social-links"><a href="#" class="social-link">📘</a><a href="#" class="social-link">📸</a><a href="#" class="social-link">🐦</a><a href="#" class="social-link">▶️</a></div>
+    </div>
+    <div class="footer-col"><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="products.html">Products</a></li><li><a href="about.html">About Us</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+    <div class="footer-col"><h4>Products</h4><ul><li><a href="products.html?cat=laptops">Laptops</a></li><li><a href="products.html?cat=cctv">CCTV</a></li><li><a href="products.html?cat=printers">Printers</a></li><li><a href="products.html?cat=desktops">Desktops</a></li></ul></div>
+    <div class="footer-col"><h4>Contact</h4><ul><li><a href="tel:+94112345678">+94 11 234 5678</a></li><li><a href="mailto:info@vsit.lk">info@vsit.lk</a></li><li><a href="#">VS Information Technology</a></li><li><a href="#">Colombo, Sri Lanka 🇱🇰</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 VSIT - VS Information Technology. All rights reserved.</p>
+    <p>Made with ❤️ in Sri Lanka 🇱🇰</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast"><span class="toast-icon">✅</span><p id="toastMsg">Message sent!</p></div>
+<script src="data.js"></script>
+<script src="script.js"></script>
+<script>
+function submitForm(e) {
+  e.preventDefault();
+  document.getElementById('successBanner').classList.add('show');
+  document.getElementById('contactForm').reset();
+  setTimeout(() => document.getElementById('successBanner').classList.remove('show'), 5000);
+}
+function toggleFaq(id) {
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+</body>
+</html>

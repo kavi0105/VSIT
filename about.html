@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="description"
+    content="About VSIT — VS Information Technology. Learn about our story, team and commitment to total IT solutions in Sri Lanka." />
+  <title>About Us | VSIT - VS Information Technology</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="logo.jpg" />
+</head>
+
+<body>
+
+  <nav id="navbar">
+    <a href="index.html" class="nav-logo">
+      <img src="logo.jpg" alt="VSIT Logo" />
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="products.html">Products</a></li>
+      <li><a href="about.html" class="active">About Us</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li><a href="checkout.html" class="nav-cta">🛒 Checkout</a></li>
+    </ul>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark/light mode" title="Toggle dark/light mode">
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        <span class="toggle-icon" id="toggle-icon">🌙</span>
+      </button>
+      <div class="nav-cart" onclick="window.location='checkout.html'">
+        🛒 Cart <span class="cart-count" id="cartCount">0</span>
+      </div>
+      <div class="hamburger" onclick="toggleNav()"><span></span><span></span><span></span></div>
+    </div>
+  </nav>
+
+  <div class="page-hero">
+    <div class="section-label">About VSIT</div>
+    <h1>Empowering Sri Lanka with <span class="grad">Smart Technology</span></h1>
+    <p>Your trusted IT partner since 2016 — delivering excellence in technology solutions</p>
+  </div>
+
+  <!-- ABOUT STORY -->
+  <section>
+    <div class="about-grid">
+      <div class="about-img-wrap">
+        <img src="logo.jpg" alt="VSIT Store" style="width:60%;border-radius:16px;position:relative;z-index:1;" />
+      </div>
+      <div class="about-text">
+        <div class="section-label">Our Story</div>
+        <h2>Who We Are</h2>
+        <p>VSIT (VS Information Technology) was founded with a simple mission: to make cutting-edge technology
+          accessible and affordable to everyone in Sri Lanka. What started as a small computer shop has grown into a
+          full-scale IT solutions company serving hundreds of businesses and individuals.</p>
+        <p>We believe that the right technology can transform lives and businesses. That's why we don't just sell
+          products — we provide end-to-end IT solutions including consultation, installation, training and after-sales
+          support.</p>
+        <p>With a team of certified engineers and technology enthusiasts, we are committed to delivering the best
+          products at the best prices with the best service.</p>
+        <div class="about-points">
+          <div class="about-point">
+            <div class="about-point-icon">🏆</div>
+            <div>
+              <h4>Authorized Dealer</h4>
+              <p>Official dealer for HP, Dell, Lenovo, Epson, Hikvision, CP Plus & more top brands.</p>
+            </div>
+          </div>
+          <div class="about-point">
+            <div class="about-point-icon">🔧</div>
+            <div>
+              <h4>Certified Engineers</h4>
+              <p>Our team holds Microsoft, CompTIA and brand-specific certifications for expert service.</p>
+            </div>
+          </div>
+          <div class="about-point">
+            <div class="about-point-icon">📍</div>
+            <div>
+              <h4>Local Expertise</h4>
+              <p>Deep understanding of local business needs with fast on-site service anywhere in Sri Lanka.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div
+    style="background:var(--dark2);margin:0;padding:60px 5%;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+    <div class="stats" style="border:none;padding:0;">
+      <div class="stat">
+        <h3>500+</h3>
+        <p>Happy Customers</p>
+      </div>
+      <div class="stat">
+        <h3>1000+</h3>
+        <p>Products Delivered</p>
+      </div>
+      <div class="stat">
+        <h3>8+</h3>
+        <p>Years of Service</p>
+      </div>
+      <div class="stat">
+        <h3>50+</h3>
+        <p>Business Clients</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MISSION & VISION -->
+  <section>
+    <div class="section-header">
+      <div class="section-label">Mission & Vision</div>
+      <h2 class="section-title">What Drives <span class="grad">Us Forward</span></h2>
+    </div>
+    <div class="features-grid" style="margin-top:0;">
+      <div class="feature-card">
+        <div class="feature-icon">🎯</div>
+        <h3>Our Mission</h3>
+        <p>To deliver innovative and reliable IT solutions that empower businesses and individuals, making technology
+          accessible to all through quality products, expert service and affordable pricing.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔭</div>
+        <h3>Our Vision</h3>
+        <p>To be the most trusted and preferred technology partner in Sri Lanka, known for our commitment to quality,
+          customer satisfaction and continuous innovation in IT solutions.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💎</div>
+        <h3>Our Values</h3>
+        <p>Integrity in every deal, excellence in every service, transparency in pricing and respect for every customer
+          — these core values guide everything we do at VSIT.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section style="background:var(--dark2);margin:0;padding:80px 5%;">
+    <div class="section-header">
+      <div class="section-label">What We Offer</div>
+      <h2 class="section-title">Complete <span class="grad">IT Solutions</span></h2>
+      <p class="section-sub">From supply to support — we handle every aspect of your technology needs.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">💻</div>
+        <h3>Hardware Supply</h3>
+        <p>Latest laptops, desktops, printers, scanners and all computer peripherals from top global brands at best
+          prices.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📷</div>
+        <h3>CCTV & Surveillance</h3>
+        <p>Complete CCTV installation packages for homes, offices, shops and large campuses with remote monitoring
+          across Sri Lanka.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔐</div>
+        <h3>Access Control</h3>
+        <p>Biometric attendance systems, smart door locks, face recognition terminals and complete security solutions.
+        </p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <h3>Network Solutions</h3>
+        <p>LAN/WAN setup, WiFi infrastructure, server configuration and complete network management for businesses.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🛠️</div>
+        <h3>AMC Services</h3>
+        <p>Annual Maintenance Contracts with scheduled preventive maintenance, priority response and unlimited service
+          calls.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">☁️</div>
+        <h3>IT Consulting</h3>
+        <p>Expert advice on technology procurement, digital transformation, cloud migration and infrastructure planning.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TEAM -->
+  <section>
+    <div class="section-header">
+      <div class="section-label">Our Team</div>
+      <h2 class="section-title">The Experts <span class="grad">Behind VSIT</span></h2>
+      <p class="section-sub">A passionate team of certified IT professionals dedicated to your success.</p>
+    </div>
+    <div class="team-grid">
+      <div class="team-card">
+        <div class="team-avatar">👨‍💼</div>
+        <h4>Vijay Kumar S.</h4>
+        <p style="color:var(--blue);font-size:.8rem;font-weight:600;margin-bottom:8px;">Founder & CEO</p>
+        <p>15+ years in IT industry. Certified in Microsoft, CompTIA A+ and Cisco networking. Passionate about
+          delivering smart technology solutions across Sri Lanka.</p>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">👨‍💻</div>
+        <h4>Sreejith Nair</h4>
+        <p style="color:var(--blue);font-size:.8rem;font-weight:600;margin-bottom:8px;">Senior Engineer</p>
+        <p>Expert in CCTV installation, network setup and server administration with 8+ years experience.</p>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">👩‍💼</div>
+        <h4>Anitha Krishnan</h4>
+        <p style="color:var(--blue);font-size:.8rem;font-weight:600;margin-bottom:8px;">Sales Manager</p>
+        <p>Corporate sales specialist with expertise in B2B technology procurement and client relations.</p>
+      </div>
+      <div class="team-card">
+        <div class="team-avatar">👨‍🔧</div>
+        <h4>Rahul Menon</h4>
+        <p style="color:var(--blue);font-size:.8rem;font-weight:600;margin-bottom:8px;">Field Technician</p>
+        <p>Certified hardware technician providing fast on-site installation and repair services.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section style="background:var(--dark2);margin:0;padding:60px 5%;">
+    <div style="background:var(--grad2);border-radius:24px;padding:60px;text-align:center;">
+      <h2 style="font-size:2rem;font-weight:900;color:#fff;margin-bottom:12px;">Ready to Work With Us?</h2>
+      <p style="color:rgba(255,255,255,.8);margin-bottom:28px;">Get in touch for a free IT consultation tailored to your
+        needs.</p>
+      <a href="contact.html" class="btn-secondary"
+        style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.4);color:#fff;">Contact Us Today →</a>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="nav-logo"><img src="logo.jpg" alt="VSIT" /><span>VSIT</span></a>
+        <p>VS Information Technology — Your trusted technology partner in Sri Lanka 🇱🇰 since 2016.</p>
+        <div class="social-links">
+          <a href="#" class="social-link">📘</a><a href="#" class="social-link">📸</a>
+          <a href="#" class="social-link">🐦</a><a href="#" class="social-link">▶️</a>
+        </div>
+      </div>
+      <div class="footer-col">
+        <h4>Quick Links</h4>
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="products.html">Products</a></li>
+          <li><a href="about.html">About Us</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Products</h4>
+        <ul>
+          <li><a href="products.html?cat=laptops">Laptops</a></li>
+          <li><a href="products.html?cat=cctv">CCTV</a></li>
+          <li><a href="products.html?cat=printers">Printers</a></li>
+          <li><a href="products.html?cat=desktops">Desktops</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <ul>
+          <li><a href="tel:+94112345678">+94 11 234 5678</a></li>
+          <li><a href="mailto:info@vsit.lk">info@vsit.lk</a></li>
+          <li><a href="contact.html">Get Directions</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2024 VSIT - VS Information Technology. All rights reserved.</p>
+      <p>Made with ❤️ in Sri Lanka 🇱🇰</p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"><span class="toast-icon">✅</span>
+    <p id="toastMsg">Done!</p>
+  </div>
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>

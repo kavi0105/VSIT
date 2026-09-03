@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="VSIT Checkout — Review your cart and complete your order securely."/>
+<title>Checkout | VSIT - VS Information Technology</title>
+<link rel="stylesheet" href="style.css"/>
+<link rel="icon" href="logo.jpg"/>
+</head>
+<body>
+
+<nav id="navbar">
+  <a href="index.html" class="nav-logo">
+    <img src="logo.jpg" alt="VSIT Logo"/>
+  </a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="products.html">Products</a></li>
+    <li><a href="about.html">About Us</a></li>
+    <li><a href="contact.html">Contact</a></li>
+    <li><a href="checkout.html" class="active nav-cta">🛒 Checkout</a></li>
+  </ul>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark/light mode" title="Toggle dark/light mode">
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      <span class="toggle-icon" id="toggle-icon">🌙</span>
+    </button>
+    <div class="nav-cart">
+      🛒 Cart <span class="cart-count" id="cartCount">0</span>
+    </div>
+    <div class="hamburger" onclick="toggleNav()"><span></span><span></span><span></span></div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="section-label">Secure Checkout</div>
+  <h1>Complete Your <span class="grad">Order</span></h1>
+  <p>Review your cart and enter your details to place the order</p>
+</div>
+
+<section id="mainContent">
+  <!-- EMPTY CART VIEW -->
+  <div class="empty-cart" id="emptyCart" style="display:none;">
+    <div class="icon">🛒</div>
+    <h3>Your Cart is Empty</h3>
+    <p>Looks like you haven't added any products yet.</p>
+    <a href="products.html" class="btn-primary">Browse Products →</a>
+  </div>
+
+  <!-- CHECKOUT GRID -->
+  <div class="checkout-grid" id="checkoutContent">
+    <!-- LEFT: FORM -->
+    <div>
+      <!-- CART ITEMS -->
+      <div class="checkout-form" style="margin-bottom:24px;">
+        <h3>🛒 Cart Items</h3>
+        <div id="cartItems"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:16px;">
+          <button onclick="clearCart()" style="background:transparent;border:1px solid var(--red);color:var(--red);padding:8px 18px;border-radius:8px;cursor:pointer;font-size:.82rem;font-family:'Inter',sans-serif;">🗑 Clear Cart</button>
+        </div>
+      </div>
+
+      <!-- SHIPPING INFO -->
+      <div class="checkout-form">
+        <h3>📦 Delivery Information</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>First Name *</label>
+            <input type="text" id="chkFirst" placeholder="First name" required/>
+          </div>
+          <div class="form-group">
+            <label>Last Name *</label>
+            <input type="text" id="chkLast" placeholder="Last name" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Phone Number *</label>
+          <input type="tel" id="chkPhone" placeholder="+91 XXXXX XXXXX" required/>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="chkEmail" placeholder="you@email.com"/>
+        </div>
+        <div class="form-group">
+          <label>Full Address *</label>
+          <textarea id="chkAddress" placeholder="House No, Street, Landmark..." style="min-height:80px;" required></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>City *</label>
+            <input type="text" id="chkCity" placeholder="City" required/>
+          </div>
+          <div class="form-group">
+            <label>PIN Code *</label>
+            <input type="text" id="chkPin" placeholder="678001" maxlength="6" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Order Notes (Optional)</label>
+          <input type="text" id="chkNotes" placeholder="Special instructions for delivery..."/>
+        </div>
+
+        <!-- PAYMENT -->
+        <h3 style="margin-top:32px;margin-bottom:20px;padding-top:24px;border-top:1px solid var(--border);">💳 Payment Method</h3>
+        <div class="payment-methods" id="payMethods">
+          <button class="pay-method active" onclick="selectPay(this,'cod')">💵 Cash on Delivery</button>
+          <button class="pay-method" onclick="selectPay(this,'upi')">📱 UPI / GPay</button>
+          <button class="pay-method" onclick="selectPay(this,'card')">💳 Debit/Credit Card</button>
+          <button class="pay-method" onclick="selectPay(this,'bank')">🏦 Bank Transfer</button>
+        </div>
+
+        <!-- UPI SECTION -->
+        <div id="upiSection" style="display:none;" class="form-group">
+          <label>UPI ID</label>
+          <input type="text" placeholder="yourname@upi"/>
+        </div>
+        <!-- CARD SECTION -->
+        <div id="cardSection" style="display:none;">
+          <div class="form-group">
+            <label>Card Number</label>
+            <input type="text" placeholder="XXXX XXXX XXXX XXXX" maxlength="19"/>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Expiry Date</label><input type="text" placeholder="MM/YY" maxlength="5"/></div>
+            <div class="form-group"><label>CVV</label><input type="text" placeholder="XXX" maxlength="3"/></div>
+          </div>
+        </div>
+
+        <button class="btn-primary" style="width:100%;padding:16px;font-size:1.05rem;margin-top:24px;" onclick="placeOrder()">
+          ✅ Place Order Now
+        </button>
+        <p style="text-align:center;color:var(--muted);font-size:.78rem;margin-top:12px;">🔒 Your information is secure and encrypted</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: ORDER SUMMARY -->
+    <div class="order-summary">
+      <div class="order-card">
+        <h3>Order Summary</h3>
+        <div id="orderItems"></div>
+        <div class="order-totals">
+          <div class="order-row"><span>Subtotal</span><span id="subtotal">Rs 0</span></div>
+          <div class="order-row"><span>Delivery</span><span id="delivery">Free</span></div>
+          <div class="order-row"><span>GST (18%)</span><span id="gst">Rs 0</span></div>
+          <div class="order-row total"><span>Total Amount</span><span id="totalAmt">Rs 0</span></div>
+        </div>
+        <div style="margin-top:20px;background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:10px;padding:14px;font-size:.82rem;color:#4ade80;text-align:center;">
+          🚚 Free delivery on all orders above Rs 999
+        </div>
+        <div style="margin-top:16px;display:grid;gap:8px;">
+          <div style="display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);">✅ Genuine Products with Warranty</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);">✅ Easy Returns & Exchanges</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);">✅ 24/7 Customer Support</div>
+        </div>
+      </div>
+
+      <!-- PROMO -->
+      <div class="order-card" style="margin-top:16px;">
+        <h3>🎟 Promo Code</h3>
+        <div style="display:flex;gap:10px;">
+          <input type="text" id="promoInput" placeholder="Enter promo code" style="flex:1;background:var(--dark3);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:.85rem;font-family:'Inter',sans-serif;"/>
+          <button onclick="applyPromo()" style="background:var(--grad2);color:#fff;border:none;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:.85rem;font-family:'Inter',sans-serif;font-weight:600;">Apply</button>
+        </div>
+        <p id="promoMsg" style="font-size:.78rem;margin-top:8px;color:var(--muted);"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER SUCCESS -->
+  <div id="successView" style="display:none;">
+    <div class="success-wrap">
+      <div class="success-icon">✅</div>
+      <h2>Order Placed Successfully!</h2>
+      <p>Thank you for your order! Our team will contact you within 2 hours to confirm delivery details.</p>
+      <p style="color:var(--muted);font-size:.85rem;margin-bottom:28px;">Order ID: <strong style="color:var(--blue);" id="orderId">#VSIT-00000</strong></p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <a href="products.html" class="btn-primary">Continue Shopping →</a>
+        <a href="index.html" class="btn-secondary">Back to Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="index.html" class="nav-logo"><img src="logo.jpg" alt="VSIT"/><span>VSIT</span></a>
+      <p>VS Information Technology — Your trusted technology partner in Sri Lanka 🇱🇰.</p>
+      <div class="social-links"><a href="#" class="social-link">📘</a><a href="#" class="social-link">📸</a><a href="#" class="social-link">🐦</a><a href="#" class="social-link">▶️</a></div>
+    </div>
+    <div class="footer-col"><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="products.html">Products</a></li><li><a href="about.html">About Us</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+    <div class="footer-col"><h4>Products</h4><ul><li><a href="products.html?cat=laptops">Laptops</a></li><li><a href="products.html?cat=cctv">CCTV</a></li><li><a href="products.html?cat=printers">Printers</a></li><li><a href="products.html?cat=desktops">Desktops</a></li></ul></div>
+    <div class="footer-col"><h4>Contact</h4><ul><li><a href="tel:+94112345678">+94 11 234 5678</a></li><li><a href="mailto:info@vsit.lk">info@vsit.lk</a></li><li><a href="contact.html">Get Directions</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 VSIT - VS Information Technology. All rights reserved.</p>
+    <p>Made with ❤️ in Sri Lanka 🇱🇰</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast"><span class="toast-icon">✅</span><p id="toastMsg">Done!</p></div>
+<script src="data.js"></script>
+<script src="script.js"></script>
+<script>
+let selectedPay = 'cod';
+
+function renderCheckout() {
+  const cart = getCart();
+  if (cart.length === 0) {
+    document.getElementById('emptyCart').style.display = 'block';
+    document.getElementById('checkoutContent').style.display = 'none';
+    return;
+  }
+  document.getElementById('emptyCart').style.display = 'none';
+  document.getElementById('checkoutContent').style.display = 'grid';
+
+  // Cart items
+  const ci = document.getElementById('cartItems');
+  ci.innerHTML = cart.map(item => `
+    <div class="order-item">
+      <div class="order-item-icon">${item.icon}</div>
+      <div class="order-item-info">
+        <h4>${item.name}</h4>
+        <p>Qty: <button onclick="changeQty(${item.id},-1)" style="background:var(--glass);border:1px solid var(--border);color:var(--text);width:22px;height:22px;border-radius:4px;cursor:pointer;">−</button>
+        <span style="margin:0 8px;">${item.qty}</span>
+        <button onclick="changeQty(${item.id},1)" style="background:var(--glass);border:1px solid var(--border);color:var(--text);width:22px;height:22px;border-radius:4px;cursor:pointer;">+</button>
+        <button onclick="removeItem(${item.id})" style="background:transparent;border:none;color:var(--red);cursor:pointer;margin-left:12px;font-size:.8rem;">Remove</button></p>
+      </div>
+      <div class="order-item-price">Rs ${(item.price * item.qty).toLocaleString('en-LK')}</div>
+    </div>
+  `).join('');
+
+  // Order summary items
+  const oi = document.getElementById('orderItems');
+  oi.innerHTML = cart.map(item => `
+    <div class="order-item">
+      <div class="order-item-icon" style="font-size:1.4rem;">${item.icon}</div>
+      <div class="order-item-info"><h4>${item.name}</h4><p>×${item.qty}</p></div>
+      <div class="order-item-price">Rs ${(item.price * item.qty).toLocaleString('en-LK')}</div>
+    </div>
+  `).join('');
+
+  // Totals
+  const sub = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const gst = Math.round(sub * 0.18);
+  const total = sub + gst;
+  document.getElementById('subtotal').textContent = 'Rs ' + sub.toLocaleString('en-LK');
+  document.getElementById('gst').textContent = 'Rs ' + gst.toLocaleString('en-LK');
+  document.getElementById('totalAmt').textContent = 'Rs ' + total.toLocaleString('en-LK');
+  document.getElementById('delivery').textContent = sub > 999 ? 'Free 🚚' : 'Rs 200';
+}
+
+function changeQty(id, delta) {
+  const cart = getCart();
+  const item = cart.find(i => i.id === id);
+  if (item) { item.qty += delta; if (item.qty <= 0) cart.splice(cart.indexOf(item),1); }
+  saveCart(cart); updateCartCount(); renderCheckout();
+}
+
+function removeItem(id) {
+  const cart = getCart().filter(i => i.id !== id);
+  saveCart(cart); updateCartCount(); renderCheckout();
+}
+
+function clearCart() {
+  saveCart([]); updateCartCount(); renderCheckout();
+}
+
+function selectPay(btn, method) {
+  selectedPay = method;
+  document.querySelectorAll('.pay-method').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('upiSection').style.display = method === 'upi' ? 'block' : 'none';
+  document.getElementById('cardSection').style.display = method === 'card' ? 'block' : 'none';
+}
+
+function applyPromo() {
+  const code = document.getElementById('promoInput').value.trim().toUpperCase();
+  const msg = document.getElementById('promoMsg');
+  if (code === 'VSIT10') { msg.textContent = '✅ 10% discount applied!'; msg.style.color = '#4ade80'; }
+  else if (code === 'FIRST') { msg.textContent = '✅ Rs 500 off applied!'; msg.style.color = '#4ade80'; }
+  else { msg.textContent = '❌ Invalid promo code. Try VSIT10 or FIRST.'; msg.style.color = 'var(--red)'; }
+}
+
+function placeOrder() {
+  const cart = getCart();
+  if (cart.length === 0) { alert('Your cart is empty!'); return; }
+  const fname = document.getElementById('chkFirst').value.trim();
+  const phone = document.getElementById('chkPhone').value.trim();
+  const address = document.getElementById('chkAddress').value.trim();
+  if (!fname || !phone || !address) { showToast('Please fill in all required fields.'); return; }
+
+  saveCart([]);
+  updateCartCount();
+  const ordId = '#VSIT-' + Date.now().toString().slice(-5);
+  document.getElementById('orderId').textContent = ordId;
+  document.getElementById('checkoutContent').style.display = 'none';
+  document.getElementById('emptyCart').style.display = 'none';
+  document.getElementById('successView').style.display = 'block';
+  window.scrollTo({ top: 400, behavior: 'smooth' });
+}
+
+renderCheckout();
+</script>
+</body>
+</html>
