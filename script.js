@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initScrollEffects();
   highlightActiveNav();
   initCounters();
+  updateUserNav();
 });
 
 // ── THEME TOGGLE ───────────────────────────────────────
@@ -101,65 +102,36 @@ window.addEventListener('scroll', () => {
   }
 });
 
-// ── CUSTOM CURSOR ──────────────────────────────────────
-(function () {
-  // Inject elements
-  const dot  = document.createElement('div'); dot.id  = 'cursor-dot';
-  const ring = document.createElement('div'); ring.id = 'cursor-ring';
-  document.body.appendChild(dot);
-  document.body.appendChild(ring);
+// ── USER AUTH HELPERS ────────────────────────────────
+// getUserToken / saveUserToken / clearUserToken live in data.js (loaded first)
 
-  let mx = -100, my = -100; // raw mouse position
-  let rx = -100, ry = -100; // ring position (smoothed)
+function getUserInfo() {
+  const token = getUserToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    if (payload.exp && payload.exp * 1000 < Date.now()) { clearUserToken(); return null; }
+    return payload;
+  } catch(e) { clearUserToken(); return null; }
+}
 
-  // Move dot instantly
-  document.addEventListener('mousemove', e => {
-    mx = e.clientX; my = e.clientY;
-    dot.style.left  = mx + 'px';
-    dot.style.top   = my + 'px';
-  });
+function isLoggedIn() { return getUserInfo() !== null; }
 
-  // Smooth ring via lerp
-  function lerp(a, b, t) { return a + (b - a) * t; }
-  (function animRing() {
-    rx = lerp(rx, mx, 0.12);
-    ry = lerp(ry, my, 0.12);
-    ring.style.left = rx + 'px';
-    ring.style.top  = ry + 'px';
-    requestAnimationFrame(animRing);
-  })();
+function logoutUser() {
+  clearUserToken();
+  updateUserNav();
+  if (typeof showToast === 'function') showToast('Logged out. See you soon! 👋');
+  setTimeout(() => { window.location = 'index.html'; }, 1000);
+}
 
-  // Hover state on interactive elements
-  const hoverEls = 'a, button, [onclick], .cat-card, .product-card, .filter-btn, .pay-method, .nav-cart, select, input, textarea';
-  document.addEventListener('mouseover', e => {
-    if (e.target.closest(hoverEls)) document.body.classList.add('cursor-hover');
-  });
-  document.addEventListener('mouseout', e => {
-    if (e.target.closest(hoverEls)) document.body.classList.remove('cursor-hover');
-  });
-
-  // Spark particles on click
-  const sparkColors = ['#e63946','#4361ee','#7b2fff','#fff','#4ade80'];
-  document.addEventListener('click', e => {
-    document.body.classList.add('cursor-click');
-    setTimeout(() => document.body.classList.remove('cursor-click'), 150);
-
-    // Spawn 6 sparks
-    for (let i = 0; i < 6; i++) {
-      const s = document.createElement('div');
-      s.className = 'cursor-spark';
-      const angle = (i / 6) * 360;
-      const dist  = 28 + Math.random() * 20;
-      const tx = Math.cos(angle * Math.PI / 180) * dist + 'px';
-      const ty = Math.sin(angle * Math.PI / 180) * dist + 'px';
-      s.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${sparkColors[i%sparkColors.length]};--tx:${tx};--ty:${ty}`;
-      document.body.appendChild(s);
-      setTimeout(() => s.remove(), 520);
-    }
-  });
-
-  // Hide when leaving window
-  document.addEventListener('mouseleave', () => { dot.style.opacity='0'; ring.style.opacity='0'; });
-  document.addEventListener('mouseenter', () => { dot.style.opacity='1'; ring.style.opacity='1'; });
-})();
-
+function updateUserNav() {
+  const el = document.getElementById('userNavBtn');
+  if (!el) return;
+  const info = getUserInfo();
+  if (info) {
+    const initials = (info.name || 'U').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    el.innerHTML = `<div class="user-avatar-btn" onclick="window.location='profile.html'" title="${info.name} — My Profile">${initials}</div>`;
+  } else {
+    el.innerHTML = `<a href="login.html" class="nav-login-btn">👤 Login</a>`;
+  }
+}

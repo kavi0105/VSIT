@@ -26,6 +26,7 @@
       <span class="toggle-track"><span class="toggle-thumb"></span></span>
       <span class="toggle-icon" id="toggle-icon">🌙</span>
     </button>
+    <div id="userNavBtn"></div>
     <div class="nav-cart">
       🛒 Cart <span class="cart-count" id="cartCount">0</span>
     </div>
@@ -283,25 +284,82 @@ function applyPromo() {
   else { msg.textContent = '❌ Invalid promo code. Try VSIT10 or FIRST.'; msg.style.color = 'var(--red)'; }
 }
 
-function placeOrder() {
+async function placeOrder() {
   const cart = getCart();
   if (cart.length === 0) { alert('Your cart is empty!'); return; }
   const fname = document.getElementById('chkFirst').value.trim();
+  const lname = document.getElementById('chkLast').value.trim();
   const phone = document.getElementById('chkPhone').value.trim();
+  const email = document.getElementById('chkEmail').value.trim();
   const address = document.getElementById('chkAddress').value.trim();
+  const city = document.getElementById('chkCity').value.trim();
+  const pin = document.getElementById('chkPin').value.trim();
   if (!fname || !phone || !address) { showToast('Please fill in all required fields.'); return; }
+
+  const sub = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  const gst = Math.round(sub * 0.18);
+  const total = sub + gst + (sub > 999 ? 0 : 200);
+
+  const orderPayload = {
+    customer: { firstName: fname, lastName: lname, phone, email, address, city, pin },
+    cart: cart.map(i => ({ id: i.id, name: i.name, price: i.price, qty: i.qty, icon: i.icon })),
+    subtotal: sub, gst, total,
+    paymentMethod: selectedPay
+  };
+
+  try {
+    const fetchOptions = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderPayload)
+    };
+    // Attach user token if logged in so order is linked to account
+    const token = getUserToken();
+    if (token) fetchOptions.headers['Authorization'] = 'Bearer ' + token;
+
+    const res = await fetch('http://localhost:3000/api/orders', fetchOptions);
+    const data = await res.json();
+    const ordId = data.orderId || '#VSIT-' + Date.now().toString().slice(-5);
+    document.getElementById('orderId').textContent = ordId;
+  } catch(e) {
+    // Server offline — use local ID as fallback
+    document.getElementById('orderId').textContent = '#VSIT-' + Date.now().toString().slice(-5);
+  }
 
   saveCart([]);
   updateCartCount();
-  const ordId = '#VSIT-' + Date.now().toString().slice(-5);
-  document.getElementById('orderId').textContent = ordId;
   document.getElementById('checkoutContent').style.display = 'none';
   document.getElementById('emptyCart').style.display = 'none';
   document.getElementById('successView').style.display = 'block';
   window.scrollTo({ top: 400, behavior: 'smooth' });
 }
 
+// Auto-fill delivery form from user profile if logged in
+async function autoFillFromProfile() {
+  if (!isLoggedIn()) return;
+  try {
+    const res = await fetch('http://localhost:3000/api/users/me', {
+      headers: { 'Authorization': 'Bearer ' + getUserToken() }
+    });
+    if (!res.ok) return;
+    const user = await res.json();
+    const [first, ...rest] = (user.name || '').split(' ');
+    const el = id => document.getElementById(id);
+    if (el('chkFirst') && !el('chkFirst').value) el('chkFirst').value = first || '';
+    if (el('chkLast') && !el('chkLast').value) el('chkLast').value = rest.join(' ');
+    if (el('chkPhone') && !el('chkPhone').value) el('chkPhone').value = user.phone || '';
+    if (el('chkEmail') && !el('chkEmail').value) el('chkEmail').value = user.email || '';
+    const defaultAddr = (user.addresses || []).find(a => a.isDefault) || user.addresses?.[0];
+    if (defaultAddr) {
+      if (el('chkAddress') && !el('chkAddress').value) el('chkAddress').value = defaultAddr.address || '';
+      if (el('chkCity') && !el('chkCity').value) el('chkCity').value = defaultAddr.city || '';
+      if (el('chkPin') && !el('chkPin').value) el('chkPin').value = defaultAddr.pin || '';
+    }
+  } catch(e) { /* offline */ }
+}
+
 renderCheckout();
+autoFillFromProfile();
 </script>
 </body>
 </html>

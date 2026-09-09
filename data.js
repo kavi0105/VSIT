@@ -32,9 +32,42 @@ const products = [
   { id:24, name:"Ubiquiti UniFi AP AC Pro",      cat:"networking", brand:"Ubiquiti",  inStock:false, icon:"🌐", price:12999,  oldPrice:15000,  badge:"Premium",      desc:"Enterprise WiFi 5, 1750 Mbps, 3x3 MIMO, Dual Band, Ceiling Mount, PoE" },
 ];
 
-// Cart stored in localStorage
+// ── Cart helpers ─────────────────────────────────────
 function getCart() { return JSON.parse(localStorage.getItem('vsit_cart') || '[]'); }
 function saveCart(c) { localStorage.setItem('vsit_cart', JSON.stringify(c)); }
+
+// ── User token helpers (must be in data.js so login.html / profile.html can use before script.js) ─
+function getUserToken() { return localStorage.getItem('vsit_user_token'); }
+function saveUserToken(t) { localStorage.setItem('vsit_user_token', t); }
+function clearUserToken() { localStorage.removeItem('vsit_user_token'); }
+
+// ── Wishlist helpers ──────────────────────────────────
+function getLocalWishlist() { return JSON.parse(localStorage.getItem('vsit_wishlist') || '[]'); }
+function saveLocalWishlist(ids) { localStorage.setItem('vsit_wishlist', JSON.stringify(ids)); }
+function isWishlisted(id) { return getLocalWishlist().includes(id); }
+
+async function toggleWishlist(id, heartEl) {
+  const wishlisted = isWishlisted(id);
+  const list = getLocalWishlist();
+  if (wishlisted) {
+    saveLocalWishlist(list.filter(i => i !== id));
+    if (heartEl) heartEl.textContent = '🤍';
+    showToast('Removed from wishlist');
+  } else {
+    saveLocalWishlist([...list, id]);
+    if (heartEl) heartEl.textContent = '❤️';
+    showToast('❤️ Added to wishlist!');
+  }
+  const token = getUserToken();
+  if (token) {
+    try {
+      await fetch(`http://localhost:3000/api/users/me/wishlist/${id}`, {
+        method: wishlisted ? 'DELETE' : 'POST',
+        headers: { 'Authorization': 'Bearer ' + token }
+      });
+    } catch(e) { /* server offline — local only */ }
+  }
+}
 
 function addToCart(id) {
   const cart = getCart();
@@ -61,11 +94,12 @@ function showToast(msg) {
 }
 
 function productCard(p) {
+  const wishlisted = isWishlisted(p.id);
   return `
   <div class="product-card" id="prod-${p.id}">
-    <div class="product-img">
+    <div class="product-img" style="cursor:pointer;" onclick="window.location='product-detail.html?id=${p.id}'">
       ${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}
-      <span>${p.icon}</span>
+      ${p.photo1 ? `<img src="${p.photo1}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
     </div>
     <div class="product-info">
       <h4>${p.name}</h4>
@@ -75,8 +109,8 @@ function productCard(p) {
         ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}
       </div>
       <div class="product-actions">
-        <button class="btn-cart" onclick="addToCart(${p.id})">🛒 Add to Cart</button>
-        <button class="btn-wish" onclick="this.textContent=this.textContent==='❤️'?'🤍':'❤️'">🤍</button>
+        <button class="btn-cart" onclick="addToCart(${p.id})" ${!p.inStock ? 'disabled style="opacity:.5"' : ''}>${p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}</button>
+        <button class="btn-wish" id="wish-${p.id}" onclick="toggleWishlist(${p.id}, this)">${wishlisted ? '❤️' : '🤍'}</button>
       </div>
     </div>
   </div>`;

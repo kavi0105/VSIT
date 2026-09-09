@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="Sign in or create a VSIT account to save orders, wishlist and addresses."/>
+<title>Login | VSIT - VS Information Technology</title>
+<link rel="stylesheet" href="style.css"/>
+<link rel="icon" href="logo.jpg"/>
+</head>
+<body>
+
+<div class="auth-page">
+  <div class="auth-blob1"></div>
+  <div class="auth-blob2"></div>
+
+  <div class="auth-card">
+    <a href="index.html" class="auth-logo">
+      <img src="logo.jpg" alt="VSIT Logo"/>
+      <span>VSIT</span>
+    </a>
+
+    <!-- Tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabSignIn" onclick="switchTab('signin')">Sign In</button>
+      <button class="auth-tab" id="tabSignUp" onclick="switchTab('signup')">Create Account</button>
+    </div>
+
+    <!-- SIGN IN -->
+    <div class="auth-form active" id="formSignIn">
+      <div class="auth-error" id="signinError"></div>
+      <div class="auth-field">
+        <label>Email Address</label>
+        <input type="email" id="siEmail" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="siPassword" placeholder="Your password" autocomplete="current-password"/>
+      </div>
+      <button class="auth-btn" id="signinBtn" onclick="doSignIn()">🔐 Sign In</button>
+      <div class="auth-divider">or</div>
+      <a href="index.html" class="guest-link">Continue as Guest →</a>
+    </div>
+
+    <!-- SIGN UP -->
+    <div class="auth-form" id="formSignUp">
+      <div class="auth-error" id="signupError"></div>
+      <div class="auth-field">
+        <label>Full Name</label>
+        <input type="text" id="suName" placeholder="Your full name" autocomplete="name"/>
+      </div>
+      <div class="auth-field">
+        <label>Email Address</label>
+        <input type="email" id="suEmail" placeholder="you@example.com" autocomplete="email"/>
+      </div>
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="suPassword" placeholder="Min. 6 characters" autocomplete="new-password"/>
+      </div>
+      <div class="auth-field">
+        <label>Confirm Password</label>
+        <input type="password" id="suConfirm" placeholder="Repeat password" autocomplete="new-password"/>
+      </div>
+      <button class="auth-btn" id="signupBtn" onclick="doSignUp()">🚀 Create Account</button>
+      <div class="auth-divider">or</div>
+      <a href="index.html" class="guest-link">Continue as Guest →</a>
+    </div>
+
+    <div class="auth-social-proof">
+      <span class="stars">★★★★★</span>
+      Trusted by <strong>500+</strong> happy customers in Sri Lanka 🇱🇰
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span class="toast-icon">✅</span><p id="toastMsg">Done!</p></div>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+<script>
+const API_BASE = 'http://localhost:3000/api';
+
+// Redirect if already logged in
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  if (isLoggedIn()) {
+    const ret = new URLSearchParams(window.location.search).get('return');
+    window.location = ret || 'profile.html';
+  }
+});
+
+function switchTab(tab) {
+  const isSignIn = tab === 'signin';
+  document.getElementById('tabSignIn').classList.toggle('active', isSignIn);
+  document.getElementById('tabSignUp').classList.toggle('active', !isSignIn);
+  document.getElementById('formSignIn').classList.toggle('active', isSignIn);
+  document.getElementById('formSignUp').classList.toggle('active', !isSignIn);
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideError(id) { document.getElementById(id).style.display = 'none'; }
+
+async function doSignIn() {
+  hideError('signinError');
+  const email = document.getElementById('siEmail').value.trim();
+  const password = document.getElementById('siPassword').value;
+  if (!email || !password) { showError('signinError', '⚠️ Please enter your email and password.'); return; }
+
+  const btn = document.getElementById('signinBtn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+  try {
+    const res = await fetch(`${API_BASE}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) { showError('signinError', '❌ ' + data.error); return; }
+    saveUserToken(data.token);
+    await syncWishlistOnLogin(data.token);
+    showToast(`Welcome back, ${data.name}! 👋`);
+    setTimeout(() => {
+      const ret = new URLSearchParams(window.location.search).get('return');
+      window.location = ret || 'profile.html';
+    }, 800);
+  } catch(e) {
+    showError('signinError', '❌ Server offline. Make sure the server is running.');
+  } finally {
+    btn.disabled = false; btn.textContent = '🔐 Sign In';
+  }
+}
+
+async function doSignUp() {
+  hideError('signupError');
+  const name = document.getElementById('suName').value.trim();
+  const email = document.getElementById('suEmail').value.trim();
+  const password = document.getElementById('suPassword').value;
+  const confirm = document.getElementById('suConfirm').value;
+
+  if (!name || !email || !password) { showError('signupError', '⚠️ Please fill in all fields.'); return; }
+  if (password.length < 6) { showError('signupError', '⚠️ Password must be at least 6 characters.'); return; }
+  if (password !== confirm) { showError('signupError', '⚠️ Passwords do not match.'); return; }
+
+  const btn = document.getElementById('signupBtn');
+  btn.disabled = true; btn.textContent = 'Creating account...';
+  try {
+    const res = await fetch(`${API_BASE}/users/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) { showError('signupError', '❌ ' + data.error); return; }
+    saveUserToken(data.token);
+    await syncWishlistOnLogin(data.token);
+    showToast(`Account created! Welcome, ${data.name}! 🎉`);
+    setTimeout(() => window.location = 'profile.html', 800);
+  } catch(e) {
+    showError('signupError', '❌ Server offline. Make sure the server is running.');
+  } finally {
+    btn.disabled = false; btn.textContent = '🚀 Create Account';
+  }
+}
+
+// Merge local guest wishlist into the user's server wishlist on login
+async function syncWishlistOnLogin(token) {
+  try {
+    const res = await fetch(`${API_BASE}/users/me/wishlist`, {
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+    const serverList = await res.json();
+    const localList = getLocalWishlist();
+    const merged = [...new Set([...serverList, ...localList])];
+    saveLocalWishlist(merged);
+    // Push any local-only items to server
+    for (const id of localList.filter(i => !serverList.includes(i))) {
+      await fetch(`${API_BASE}/users/me/wishlist/${id}`, {
+        method: 'POST', headers: { 'Authorization': 'Bearer ' + token }
+      });
+    }
+  } catch(e) { /* offline — local wishlist stays */ }
+}
+
+// Enter key support
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  if (document.getElementById('formSignIn').classList.contains('active')) doSignIn();
+  else doSignUp();
+});
+</script>
+</body>
+</html>

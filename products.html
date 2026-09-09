@@ -278,6 +278,7 @@
       <span class="toggle-track"><span class="toggle-thumb"></span></span>
       <span class="toggle-icon" id="toggle-icon">🌙</span>
     </button>
+    <div id="userNavBtn"></div>
     <div class="nav-cart" onclick="window.location='checkout.html'">
       🛒 Cart <span class="cart-count" id="cartCount">0</span>
     </div>
@@ -410,15 +411,46 @@
 
 <script src="data.js"></script>
 <script src="script.js"></script>
+<!-- Live product source: API → fallback to data.js -->
 <script>
 // ── State ───────────────────────────────────────────
-let currentCat    = 'all';
-let priceMinVal   = 0;
-let priceMaxVal   = 75000;
+let currentCat     = 'all';
+let priceMinVal    = 0;
+let priceMaxVal    = 75000;
 let selectedBrands = new Set();
-let inStockOnly   = false;
+let inStockOnly    = false;
+let liveProducts   = [];   // populated from API or data.js fallback
 
 const PRICE_ABSOLUTE_MAX = 75000;
+const API_BASE = 'http://localhost:3000/api';
+
+// ── Load products from API (fallback to data.js) ────
+async function loadLiveProducts() {
+  try {
+    const res = await fetch(API_BASE + '/products', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    liveProducts = await res.json();
+    console.log('✅ Products loaded from API:', liveProducts.length);
+  } catch (e) {
+    liveProducts = typeof products !== 'undefined' ? products : [];
+    console.warn('⚠️ API offline, using static data.js');
+  }
+  buildBrandList();
+  renderProducts();
+}
+
+// Override addToCart to use liveProducts instead of static products array
+function addToCart(id) {
+  const cart = getCart();
+  const prod = liveProducts.find(p => p.id === id);
+  if (!prod) return;
+  const existing = cart.find(i => i.id === id);
+  if (existing) existing.qty++;
+  else cart.push({ ...prod, qty: 1 });
+  saveCart(cart);
+  updateCartCount();
+  showToast(`"${prod.name}" added to cart!`);
+}
 
 // ── Init from URL ───────────────────────────────────
 const urlParams = new URLSearchParams(window.location.search);
@@ -433,7 +465,7 @@ if (urlCat) {
 // ── Build brand list dynamically ────────────────────
 function buildBrandList() {
   const brandCount = {};
-  products.forEach(p => {
+  liveProducts.forEach(p => {
     brandCount[p.brand] = (brandCount[p.brand] || 0) + 1;
   });
   const sorted = Object.keys(brandCount).sort();
@@ -447,7 +479,6 @@ function buildBrandList() {
     </label>
   `).join('');
 }
-buildBrandList();
 
 // ── Category filter ─────────────────────────────────
 function setCategory(cat, btn) {
@@ -540,7 +571,7 @@ function renderProducts() {
   const search = document.getElementById('searchInput').value.toLowerCase();
   const sort   = document.getElementById('sortSelect').value;
 
-  let list = products.filter(p => {
+  let list = liveProducts.filter(p => {
     if (currentCat !== 'all' && p.cat !== currentCat) return false;
     if (p.price < priceMinVal) return false;
     if (priceMaxVal < PRICE_ABSOLUTE_MAX && p.price > priceMaxVal) return false;
@@ -569,11 +600,11 @@ function renderProducts() {
         ? `<div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;padding:3px 9px;border-radius:50px;font-size:.68rem;font-weight:700;backdrop-filter:blur(4px);">Out of Stock</div>`
         : '';
       return `
-      <div class="product-card" id="prod-${p.id}" style="${!p.inStock ? 'opacity:.65;' : ''}">
+      <div class="product-card" id="prod-${p.id}" style="${!p.inStock ? 'opacity:.65;' : ''}cursor:pointer;" onclick="window.location='product-detail.html?id=${p.id}'">
         <div class="product-img">
           ${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}
           ${stockBadge}
-          <span>${p.icon}</span>
+          ${p.photo1 ? `<img src="${p.photo1}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
         </div>
         <div class="product-info">
           <h4>${p.name}</h4>
@@ -586,10 +617,10 @@ function renderProducts() {
             ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}
           </div>
           <div class="product-actions">
-            <button class="btn-cart" onclick="addToCart(${p.id})" ${!p.inStock ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''}>
+            <button class="btn-cart" onclick="event.stopPropagation();addToCart(${p.id})" ${!p.inStock ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''}>
               ${p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}
             </button>
-            <button class="btn-wish" onclick="this.textContent=this.textContent==='❤️'?'🤍':'❤️'">🤍</button>
+            <a href="product-detail.html?id=${p.id}" onclick="event.stopPropagation()" style="padding:8px 12px;background:var(--glass);border:1px solid var(--border);color:var(--text);border-radius:8px;font-size:.8rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:background .2s;">👁 Details</a>
           </div>
         </div>
       </div>`;
@@ -599,7 +630,8 @@ function renderProducts() {
   renderChips();
 }
 
-renderProducts();
+// Start by loading from API
+loadLiveProducts();
 </script>
 </body>
 </html>
