@@ -1,0 +1,60 @@
+[
+  {
+    "orderId": "#VSIT-038270",
+    "customer": {
+      "firstName": "kavishka",
+      "lastName": "lochana",
+      "phone": "0727819508",
+      "email": "kavishkalochna@gmail.com",
+      "address": "30 hdhdshjid uuhfuihs",
+      "city": "colombo",
+      "pin": "01400"
+    },
+    "cart": [
+      {
+        "id": 1,
+        "name": "HP Pavilion 15 Core i5  newew",
+        "price": 55000,
+        "qty": 1,
+        "icon": "💻"
+      }
+    ],
+    "subtotal": 55000,
+    "gst": 9900,
+    "total": 64900,
+    "paymentMethod": "cod",
+    "status": "confirmed",
+    "createdAt": "2026-09-13T06:47:18.270Z",
+    "updatedAt": "2026-09-20T06:20:49.379Z",
+    "userId": "usr_1788938347196"
+  },
+  {
+    "orderId": "#VSIT-451793",
+    "customer": {
+      "firstName": "kavishka",
+      "lastName": "lochana",
+      "phone": "+94727819508",
+      "email": "kavishkalochna@gmail.com",
+      "address": "30 sujataha mavataha kalubowila",
+      "city": "dehiwala",
+      "pin": "201/28"
+    },
+    "cart": [
+      {
+        "id": 1,
+        "name": "HP Pavilion 15 Core i5  newew",
+        "price": 56000,
+        "qty": 1,
+        "icon": "💻"
+      }
+    ],
+    "subtotal": 56000,
+    "gst": 10080,
+    "total": 66080,
+    "paymentMethod": "cod",
+    "status": "shipped",
+    "createdAt": "2026-09-20T06:24:11.793Z",
+    "updatedAt": "2026-09-20T06:24:38.745Z",
+    "userId": "usr_1788938347196"
+  }
+]

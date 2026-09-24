@@ -1,0 +1,24 @@
+[
+  {
+    "userId": "usr_1788938347196",
+    "name": "kavishka lochana",
+    "email": "kavishkalochna@gmail.com",
+    "password": "$2a$10$QuipvS.V9ETHQzHinVch1u70eEuQciuc2oHjd6DqyqN5Bj4dQefta",
+    "phone": "",
+    "addresses": [],
+    "wishlist": [
+      1
+    ],
+    "createdAt": "2026-09-09T07:19:07.196Z"
+  },
+  {
+    "userId": "usr_1789881437716",
+    "name": "thimira",
+    "email": "thimaradinuwara@gmail.com",
+    "password": "$2a$10$D6uj3PBcuIKlg50AFFFLBepMlL26fTkzWMjVIS3l.oJOQRnF1PETq",
+    "phone": "",
+    "addresses": [],
+    "wishlist": [],
+    "createdAt": "2026-09-20T05:17:17.716Z"
+  }
+]

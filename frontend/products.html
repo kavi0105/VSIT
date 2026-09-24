@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="VSIT Products — Shop laptops, CCTV, printers, desktops, security & networking in Sri Lanka."/>
+<title>Products | VSIT - VS Information Technology</title>
+<link rel="stylesheet" href="style.css"/>
+<link rel="icon" href="logo.jpg"/>
+<style>
+/* ── PRODUCTS PAGE LAYOUT ─────────────────────── */
+.products-page-wrap {
+  display: flex;
+  gap: 28px;
+  padding: 36px 5% 80px;
+  align-items: flex-start;
+}
+
+/* ── SIDEBAR ──────────────────────────────────── */
+.filter-sidebar {
+  width: 270px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 92px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sidebar-header h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text);
+}
+#clearFilters {
+  font-size: .75rem;
+  color: var(--blue);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  padding: 0;
+  transition: opacity .2s;
+}
+#clearFilters:hover { opacity: .7; }
+
+.filter-section h4 {
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+/* Price Slider */
+.price-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: .8rem;
+  color: var(--text);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.slider-wrap {
+  position: relative;
+  height: 36px;
+}
+.slider-track {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 4px;
+  left: 0; right: 0;
+  background: var(--border);
+  border-radius: 4px;
+}
+.slider-fill {
+  position: absolute;
+  height: 100%;
+  background: var(--grad2);
+  border-radius: 4px;
+  transition: left .1s, right .1s;
+}
+.range-input {
+  position: absolute;
+  width: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  pointer-events: none;
+  height: 4px;
+}
+.range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--blue);
+  box-shadow: 0 2px 8px rgba(67,97,238,.4);
+  cursor: pointer;
+  pointer-events: all;
+  transition: transform .15s;
+}
+.range-input::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.range-input::-moz-range-thumb {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--blue);
+  cursor: pointer;
+  pointer-events: all;
+}
+
+/* Brand Checkboxes */
+.brand-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.brand-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: .85rem;
+  color: var(--text);
+  user-select: none;
+}
+.brand-check input[type=checkbox] { display: none; }
+.check-box {
+  width: 18px; height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border);
+  background: var(--dark3);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  transition: all .2s;
+  font-size: .7rem;
+}
+.brand-check input:checked ~ .check-box {
+  background: var(--grad2);
+  border-color: transparent;
+}
+.brand-check input:checked ~ .check-box::after { content: '✓'; color: #fff; font-weight: 800; }
+.brand-count {
+  margin-left: auto;
+  font-size: .72rem;
+  color: var(--muted);
+  background: var(--glass);
+  padding: 1px 7px;
+  border-radius: 50px;
+}
+
+/* Stock Toggle */
+.stock-toggle-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.stock-toggle-wrap span { font-size: .88rem; color: var(--text); font-weight: 500; }
+.stock-switch {
+  width: 44px; height: 24px;
+  background: var(--dark3);
+  border: 1.5px solid var(--border);
+  border-radius: 50px;
+  position: relative;
+  transition: background .3s;
+  flex-shrink: 0;
+}
+.stock-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1), background .3s;
+}
+.stock-switch.on { background: var(--grad2); border-color: transparent; }
+.stock-switch.on::after { transform: translateX(20px); background: #fff; }
+
+/* ── MAIN CONTENT ─────────────────────────────── */
+.products-main { flex: 1; min-width: 0; }
+
+.products-toolbar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.products-toolbar input[type=text] {
+  flex: 1; min-width: 180px;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 16px; border-radius: 50px;
+  font-size: .88rem; font-family: 'Inter', sans-serif;
+  transition: border-color .2s;
+}
+.products-toolbar input[type=text]:focus { outline: none; border-color: var(--blue); }
+.products-toolbar select {
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 14px; border-radius: 50px;
+  font-size: .85rem; font-family: 'Inter', sans-serif; cursor: pointer;
+}
+
+.result-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.result-meta p { color: var(--muted); font-size: .85rem; }
+
+/* Active filter chips */
+.active-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.active-chip {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(67,97,238,.12); border: 1px solid rgba(67,97,238,.3);
+  color: var(--blue); padding: 4px 10px; border-radius: 50px; font-size: .75rem; font-weight: 600;
+}
+.active-chip button {
+  background: none; border: none; color: var(--blue);
+  cursor: pointer; font-size: .75rem; padding: 0; line-height: 1;
+}
+
+/* Mobile filter toggle */
+.mobile-filter-btn {
+  display: none;
+  align-items: center; gap: 8px;
+  background: var(--card); border: 1px solid var(--border);
+  color: var(--text); padding: 10px 18px; border-radius: 50px;
+  font-size: .85rem; font-weight: 600; cursor: pointer;
+  font-family: 'Inter', sans-serif;
+}
+
+@media(max-width: 900px) {
+  .products-page-wrap { flex-direction: column; padding: 24px 5% 60px; }
+  .filter-sidebar {
+    width: 100%; position: static;
+    display: none;
+  }
+  .filter-sidebar.open { display: flex; }
+  .mobile-filter-btn { display: flex; }
+}
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <a href="index.html" class="nav-logo">
+    <img src="logo.jpg" alt="VSIT Logo"/>
+  </a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="products.html" class="active">Products</a></li>
+    <li><a href="about.html">About Us</a></li>
+    <li><a href="contact.html">Contact</a></li>
+    <li><a href="checkout.html" class="nav-cta">🛒 Checkout</a></li>
+  </ul>
+  <div style="display:flex;gap:12px;align-items:center;">
+    <button id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark/light mode" title="Toggle dark/light mode">
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      <span class="toggle-icon" id="toggle-icon">🌙</span>
+    </button>
+    <div id="userNavBtn"></div>
+    <div class="nav-cart" onclick="window.location='checkout.html'">
+      🛒 Cart <span class="cart-count" id="cartCount">0</span>
+    </div>
+    <div class="hamburger" id="hamburger" onclick="toggleNav()">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</nav>
+
+<div class="page-hero">
+  <div class="section-label">Our Products</div>
+  <h1>Premium Tech <span class="grad">Products</span></h1>
+  <p>Browse our full range of laptops, CCTV, printers, desktops &amp; more</p>
+</div>
+
+<!-- Category filter bar -->
+<div class="filter-bar" id="filterBar">
+  <button class="filter-btn active" data-cat="all"        onclick="setCategory('all',this)">🏪 All</button>
+  <button class="filter-btn" data-cat="laptops"           onclick="setCategory('laptops',this)">💻 Laptops</button>
+  <button class="filter-btn" data-cat="cctv"             onclick="setCategory('cctv',this)">📷 CCTV</button>
+  <button class="filter-btn" data-cat="printers"         onclick="setCategory('printers',this)">🖨️ Printers</button>
+  <button class="filter-btn" data-cat="desktops"         onclick="setCategory('desktops',this)">🖥️ Desktops</button>
+  <button class="filter-btn" data-cat="security"         onclick="setCategory('security',this)">🔐 Security</button>
+  <button class="filter-btn" data-cat="networking"       onclick="setCategory('networking',this)">🌐 Networking</button>
+</div>
+
+<!-- Main layout -->
+<div class="products-page-wrap">
+
+  <!-- SIDEBAR -->
+  <aside class="filter-sidebar" id="filterSidebar">
+    <div class="sidebar-header">
+      <h3>🎛️ Filters</h3>
+      <button id="clearFilters" onclick="clearAllFilters()">Clear All</button>
+    </div>
+
+    <!-- Price Range -->
+    <div class="filter-section">
+      <h4>Price Range</h4>
+      <div class="price-labels">
+        <span id="priceMin">Rs 0</span>
+        <span id="priceMax">Rs 75,000</span>
+      </div>
+      <div class="slider-wrap">
+        <div class="slider-track">
+          <div class="slider-fill" id="sliderFill"></div>
+        </div>
+        <input type="range" class="range-input" id="rangeMin" min="0" max="75000" step="500" value="0"     oninput="updatePriceFilter()"/>
+        <input type="range" class="range-input" id="rangeMax" min="0" max="75000" step="500" value="75000" oninput="updatePriceFilter()"/>
+      </div>
+    </div>
+
+    <!-- Brand Filter -->
+    <div class="filter-section">
+      <h4>Brand</h4>
+      <div class="brand-list" id="brandList"></div>
+    </div>
+
+    <!-- Stock Status -->
+    <div class="filter-section">
+      <h4>Availability</h4>
+      <div class="stock-toggle-wrap" onclick="toggleStock()">
+        <span>In Stock Only</span>
+        <div class="stock-switch" id="stockSwitch"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PRODUCT AREA -->
+  <div class="products-main">
+    <!-- Toolbar -->
+    <div class="products-toolbar">
+      <button class="mobile-filter-btn" onclick="document.getElementById('filterSidebar').classList.toggle('open')">
+        🎛️ Filters
+      </button>
+      <input type="text" id="searchInput" placeholder="🔍 Search products..." oninput="renderProducts()"/>
+      <select id="sortSelect" onchange="renderProducts()">
+        <option value="default">Sort: Default</option>
+        <option value="low">Price: Low → High</option>
+        <option value="high">Price: High → Low</option>
+        <option value="name">Name: A → Z</option>
+      </select>
+    </div>
+
+    <!-- Active filter chips -->
+    <div class="active-chips" id="activeChips"></div>
+
+    <!-- Result count -->
+    <div class="result-meta">
+      <p id="resultCount"></p>
+    </div>
+
+    <!-- Grid -->
+    <div class="products-grid" id="productsGrid"></div>
+    <div id="noResults" style="display:none;" class="empty-cart">
+      <div class="icon">🔍</div>
+      <h3>No Products Found</h3>
+      <p>Try adjusting your filters or search term.</p>
+      <button class="btn-primary" onclick="clearAllFilters()">Reset Filters</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a href="index.html" class="nav-logo"><img src="logo.jpg" alt="VSIT"/><span>VSIT</span></a>
+      <p>VS Information Technology — Your trusted technology partner in Sri Lanka 🇱🇰.</p>
+      <div class="social-links">
+        <a href="#" class="social-link">📘</a>
+        <a href="#" class="social-link">📸</a>
+        <a href="#" class="social-link">🐦</a>
+        <a href="#" class="social-link">▶️</a>
+      </div>
+    </div>
+    <div class="footer-col"><h4>Quick Links</h4><ul><li><a href="index.html">Home</a></li><li><a href="products.html">Products</a></li><li><a href="about.html">About Us</a></li><li><a href="contact.html">Contact</a></li></ul></div>
+    <div class="footer-col"><h4>Categories</h4><ul><li><a href="?cat=laptops">Laptops</a></li><li><a href="?cat=cctv">CCTV</a></li><li><a href="?cat=printers">Printers</a></li><li><a href="?cat=desktops">Desktops</a></li></ul></div>
+    <div class="footer-col"><h4>Contact</h4><ul><li><a href="tel:+94112345678">+94 11 234 5678</a></li><li><a href="mailto:info@vsit.lk">info@vsit.lk</a></li><li><a href="contact.html">Get Directions</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 VSIT - VS Information Technology. All rights reserved.</p>
+    <p>Made with ❤️ in Sri Lanka 🇱🇰</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast">
+  <span class="toast-icon">✅</span>
+  <p id="toastMsg">Added to cart!</p>
+</div>
+
+<script src="data.js"></script>
+<script src="script.js"></script>
+<!-- Live product source: API → fallback to data.js -->
+<script>
+// ── State ───────────────────────────────────────────
+let currentCat     = 'all';
+let priceMinVal    = 0;
+let priceMaxVal    = 75000;
+let selectedBrands = new Set();
+let inStockOnly    = false;
+let liveProducts   = [];   // populated from API or data.js fallback
+
+const PRICE_ABSOLUTE_MAX = 75000;
+const API_BASE = 'http://localhost:3000/api';
+
+// ── Load products from API (fallback to data.js) ────
+async function loadLiveProducts() {
+  try {
+    const res = await fetch(API_BASE + '/products', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    liveProducts = await res.json();
+    console.log('✅ Products loaded from API:', liveProducts.length);
+  } catch (e) {
+    liveProducts = typeof products !== 'undefined' ? products : [];
+    console.warn('⚠️ API offline, using static data.js');
+  }
+  buildBrandList();
+  renderProducts();
+}
+
+// Override addToCart to use liveProducts instead of static products array
+function addToCart(id) {
+  const cart = getCart();
+  const prod = liveProducts.find(p => p.id === id);
+  if (!prod) return;
+  const existing = cart.find(i => i.id === id);
+  if (existing) existing.qty++;
+  else cart.push({ ...prod, qty: 1 });
+  saveCart(cart);
+  updateCartCount();
+  showToast(`"${prod.name}" added to cart!`);
+}
+
+// ── Init from URL ───────────────────────────────────
+const urlParams = new URLSearchParams(window.location.search);
+const urlCat = urlParams.get('cat');
+if (urlCat) {
+  currentCat = urlCat;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === urlCat);
+  });
+}
+
+// ── Build brand list dynamically ────────────────────
+function buildBrandList() {
+  const brandCount = {};
+  liveProducts.forEach(p => {
+    brandCount[p.brand] = (brandCount[p.brand] || 0) + 1;
+  });
+  const sorted = Object.keys(brandCount).sort();
+  const container = document.getElementById('brandList');
+  container.innerHTML = sorted.map(b => `
+    <label class="brand-check">
+      <input type="checkbox" value="${b}" onchange="onBrandChange(this)"/>
+      <span class="check-box"></span>
+      <span>${b}</span>
+      <span class="brand-count">${brandCount[b]}</span>
+    </label>
+  `).join('');
+}
+
+// ── Category filter ─────────────────────────────────
+function setCategory(cat, btn) {
+  currentCat = cat;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderProducts();
+}
+
+// ── Price slider ────────────────────────────────────
+function updatePriceFilter() {
+  const minEl = document.getElementById('rangeMin');
+  const maxEl = document.getElementById('rangeMax');
+  let minV = parseInt(minEl.value);
+  let maxV = parseInt(maxEl.value);
+  if (minV > maxV - 500) { minV = maxV - 500; minEl.value = minV; }
+  priceMinVal = minV;
+  priceMaxVal = maxV;
+  document.getElementById('priceMin').textContent = 'Rs ' + minV.toLocaleString('en-LK');
+  document.getElementById('priceMax').textContent = maxV >= PRICE_ABSOLUTE_MAX ? 'Rs 75,000+' : 'Rs ' + maxV.toLocaleString('en-LK');
+  const pct1 = (minV / PRICE_ABSOLUTE_MAX) * 100;
+  const pct2 = (maxV / PRICE_ABSOLUTE_MAX) * 100;
+  const fill = document.getElementById('sliderFill');
+  fill.style.left  = pct1 + '%';
+  fill.style.right = (100 - pct2) + '%';
+  renderProducts();
+}
+updatePriceFilter(); // init fill
+
+// ── Brand checkboxes ────────────────────────────────
+function onBrandChange(el) {
+  if (el.checked) selectedBrands.add(el.value);
+  else selectedBrands.delete(el.value);
+  renderProducts();
+}
+
+// ── Stock toggle ────────────────────────────────────
+function toggleStock() {
+  inStockOnly = !inStockOnly;
+  document.getElementById('stockSwitch').classList.toggle('on', inStockOnly);
+  renderProducts();
+}
+
+// ── Active chips ────────────────────────────────────
+function renderChips() {
+  const container = document.getElementById('activeChips');
+  const chips = [];
+  if (priceMinVal > 0 || priceMaxVal < PRICE_ABSOLUTE_MAX) {
+    const label = `Rs ${priceMinVal.toLocaleString('en-LK')} – ${priceMaxVal >= PRICE_ABSOLUTE_MAX ? '75,000+' : priceMaxVal.toLocaleString('en-LK')}`;
+    chips.push(`<div class="active-chip">💰 ${label}<button onclick="resetPrice()">✕</button></div>`);
+  }
+  selectedBrands.forEach(b => {
+    chips.push(`<div class="active-chip">🏷️ ${b}<button onclick="removeBrand('${b}')">✕</button></div>`);
+  });
+  if (inStockOnly) {
+    chips.push(`<div class="active-chip">✅ In Stock<button onclick="toggleStock()">✕</button></div>`);
+  }
+  container.innerHTML = chips.join('');
+}
+
+function resetPrice() {
+  priceMinVal = 0; priceMaxVal = PRICE_ABSOLUTE_MAX;
+  document.getElementById('rangeMin').value = 0;
+  document.getElementById('rangeMax').value = PRICE_ABSOLUTE_MAX;
+  updatePriceFilter();
+}
+
+function removeBrand(b) {
+  selectedBrands.delete(b);
+  document.querySelectorAll('.brand-check input').forEach(el => {
+    if (el.value === b) el.checked = false;
+  });
+  renderProducts();
+}
+
+function clearAllFilters() {
+  currentCat = 'all';
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+  selectedBrands.clear();
+  document.querySelectorAll('.brand-check input').forEach(el => el.checked = false);
+  inStockOnly = false;
+  document.getElementById('stockSwitch').classList.remove('on');
+  document.getElementById('searchInput').value = '';
+  document.getElementById('sortSelect').value = 'default';
+  resetPrice();
+}
+
+// ── Main render ─────────────────────────────────────
+function renderProducts() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const sort   = document.getElementById('sortSelect').value;
+
+  let list = liveProducts.filter(p => {
+    if (currentCat !== 'all' && p.cat !== currentCat) return false;
+    if (p.price < priceMinVal) return false;
+    if (priceMaxVal < PRICE_ABSOLUTE_MAX && p.price > priceMaxVal) return false;
+    if (selectedBrands.size > 0 && !selectedBrands.has(p.brand)) return false;
+    if (inStockOnly && !p.inStock) return false;
+    if (search && !p.name.toLowerCase().includes(search) && !p.desc.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  if (sort === 'low')  list.sort((a,b) => a.price - b.price);
+  if (sort === 'high') list.sort((a,b) => b.price - a.price);
+  if (sort === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
+
+  const grid  = document.getElementById('productsGrid');
+  const noRes = document.getElementById('noResults');
+  document.getElementById('resultCount').textContent =
+    `Showing ${list.length} product${list.length !== 1 ? 's' : ''}`;
+
+  if (list.length === 0) {
+    grid.innerHTML = '';
+    noRes.style.display = 'block';
+  } else {
+    noRes.style.display = 'none';
+    grid.innerHTML = list.map(p => {
+      const stockBadge = !p.inStock
+        ? `<div style="position:absolute;top:12px;right:12px;background:rgba(0,0,0,.55);color:#fff;padding:3px 9px;border-radius:50px;font-size:.68rem;font-weight:700;backdrop-filter:blur(4px);">Out of Stock</div>`
+        : '';
+      return `
+      <div class="product-card" id="prod-${p.id}" style="${!p.inStock ? 'opacity:.65;' : ''}cursor:pointer;" onclick="window.location='product-detail.html?id=${p.id}'">
+        <div class="product-img">
+          ${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}
+          ${stockBadge}
+          ${p.photo1 ? `<img src="${p.photo1}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
+        </div>
+        <div class="product-info">
+          <h4>${p.name}</h4>
+          <p class="desc">${p.desc}</p>
+          <div style="margin-bottom:4px;">
+            <span style="font-size:.72rem;color:var(--muted);background:var(--glass);padding:2px 8px;border-radius:50px;">${p.brand}</span>
+          </div>
+          <div>
+            <span class="product-price">Rs ${p.price.toLocaleString('en-LK')}</span>
+            ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}
+          </div>
+          <div class="product-actions">
+            <button class="btn-cart" onclick="event.stopPropagation();addToCart(${p.id})" ${!p.inStock ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''}>
+              ${p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}
+            </button>
+            <a href="product-detail.html?id=${p.id}" onclick="event.stopPropagation()" style="padding:8px 12px;background:var(--glass);border:1px solid var(--border);color:var(--text);border-radius:8px;font-size:.8rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:background .2s;">👁 Details</a>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  renderChips();
+}
+
+// Start by loading from API
+loadLiveProducts();
+</script>
+</body>
+</html>

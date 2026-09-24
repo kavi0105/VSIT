@@ -22,7 +22,7 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
-app.use(express.static(path.join(__dirname)));
+app.use(express.static(path.join(__dirname, '../frontend')));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // ─── DB Helpers ──────────────────────────────────────
@@ -392,11 +392,43 @@ app.get('/api/users/me/orders', requireUserAuth, (req, res) => {
 });
 
 // ════════════════════════════════════════════════════
+//  MEMBERS ROUTES (admin only)
+// ════════════════════════════════════════════════════
+
+// GET — All registered members with order counts
+app.get('/api/users', requireAuth, (req, res) => {
+  const users = readDB('users.json');
+  const orders = readDB('orders.json');
+  const members = users.map(({ password, ...u }) => {
+    const userOrders = orders.filter(o => o.userId === u.userId);
+    return {
+      ...u,
+      totalOrders: userOrders.length,
+      totalSpent: userOrders
+        .filter(o => o.status !== 'cancelled')
+        .reduce((sum, o) => sum + (o.total || 0), 0)
+    };
+  });
+  // newest first
+  res.json(members.reverse());
+});
+
+// DELETE — Remove a member (admin only)
+app.delete('/api/users/:userId', requireAuth, (req, res) => {
+  const users = readDB('users.json');
+  const filtered = users.filter(u => u.userId !== req.params.userId);
+  if (filtered.length === users.length) return res.status(404).json({ error: 'User not found' });
+  writeDB('users.json', filtered);
+  res.json({ success: true, message: 'Member deleted' });
+});
+
+// ════════════════════════════════════════════════════
 //  DASHBOARD STATS (admin only)
 // ════════════════════════════════════════════════════
 app.get('/api/stats', requireAuth, (req, res) => {
   const products = readDB('products.json');
   const orders = readDB('orders.json');
+  const users = readDB('users.json');
 
   const totalRevenue = orders
     .filter(o => o.status !== 'cancelled')
@@ -427,6 +459,9 @@ app.get('/api/stats', requireAuth, (req, res) => {
     revenue: {
       total: totalRevenue,
       formatted: 'Rs ' + totalRevenue.toLocaleString('en-LK')
+    },
+    members: {
+      total: users.length
     }
   });
 });
