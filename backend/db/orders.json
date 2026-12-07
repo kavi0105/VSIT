@@ -52,9 +52,9 @@
     "gst": 10080,
     "total": 66080,
     "paymentMethod": "cod",
-    "status": "shipped",
+    "status": "delivered",
     "createdAt": "2026-09-20T06:24:11.793Z",
-    "updatedAt": "2026-09-20T06:24:38.745Z",
+    "updatedAt": "2026-09-25T12:06:41.673Z",
     "userId": "usr_1788938347196"
   }
 ]

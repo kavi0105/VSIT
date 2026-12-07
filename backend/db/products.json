@@ -306,5 +306,22 @@
     "desc": "j,hckjhjhce\nhccjhdkjhcve\nhchgkhdjhgckv\nhkjvhkjhvc",
     "createdAt": "2026-09-03T11:27:12.994Z",
     "updatedAt": "2026-09-03T11:27:12.994Z"
+  },
+  {
+    "id": 26,
+    "name": "new hp",
+    "cat": "laptops",
+    "brand": "HP",
+    "inStock": true,
+    "icon": "💻",
+    "photo1": "/uploads/img_1790338866303_86.jpeg",
+    "photo2": "/uploads/img_1790338866308_431.jpeg",
+    "photo3": "",
+    "price": 35000,
+    "oldPrice": 50000,
+    "badge": "",
+    "desc": "new jhkhjdbdnb\njjkdhjkehde\njljdhjden",
+    "createdAt": "2026-09-25T12:21:06.311Z",
+    "updatedAt": "2026-09-25T12:21:06.311Z"
   }
 ]

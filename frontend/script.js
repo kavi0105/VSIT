@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   highlightActiveNav();
   initCounters();
   updateUserNav();
+  initSlideshow();
 });
 
 // ── THEME TOGGLE ───────────────────────────────────────
@@ -135,3 +136,53 @@ function updateUserNav() {
     el.innerHTML = `<a href="login.html" class="nav-login-btn">👤 Login</a>`;
   }
 }
+
+// ── SLIDESHOW ─────────────────────────────────────────
+let slideIndex = 1;
+let slideTimer;
+
+function initSlideshow() {
+  const slides = document.getElementsByClassName("mySlides");
+  if (slides.length > 0) {
+    showSlides(slideIndex);
+    startSlideTimer();
+  }
+}
+
+function plusSlides(n) {
+  clearTimeout(slideTimer);
+  showSlides(slideIndex += n);
+  startSlideTimer();
+}
+
+function currentSlide(n) {
+  clearTimeout(slideTimer);
+  showSlides(slideIndex = n);
+  startSlideTimer();
+}
+
+function showSlides(n) {
+  let i;
+  let slides = document.getElementsByClassName("mySlides");
+  let dots = document.getElementsByClassName("slide-dot");
+  if (!slides || slides.length === 0) return;
+  if (n > slides.length) {slideIndex = 1}    
+  if (n < 1) {slideIndex = slides.length}
+  for (i = 0; i < slides.length; i++) {
+    slides[i].style.display = "none";  
+  }
+  if (dots && dots.length > 0) {
+    for (i = 0; i < dots.length; i++) {
+      dots[i].className = dots[i].className.replace(" active", "");
+    }
+  }
+  slides[slideIndex-1].style.display = "block";  
+  if (dots && dots.length > 0) dots[slideIndex-1].className += " active";
+}
+
+function startSlideTimer() {
+  slideTimer = setTimeout(() => {
+    plusSlides(1);
+  }, 5000);
+}
+

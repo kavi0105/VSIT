@@ -57,25 +57,33 @@
     </div>
     <div class="hero-visual">
       <div class="hero-float">
-        <div class="float-card">
-          <div class="icon">💻</div>
-          <h4>Laptops</h4>
-          <p>Latest models from top brands</p>
+        <div class="float-card photo-card">
+          <img src="images/laptop_card.jpg" alt="Laptops" class="card-photo" />
+          <div class="card-overlay">
+            <span class="card-badge">💻 Laptops</span>
+            <p>Latest models from top brands</p>
+          </div>
         </div>
-        <div class="float-card">
-          <div class="icon">📷</div>
-          <h4>CCTV</h4>
-          <p>24/7 HD surveillance systems</p>
+        <div class="float-card photo-card">
+          <img src="images/cctv_card.jpg" alt="CCTV Cameras" class="card-photo" />
+          <div class="card-overlay">
+            <span class="card-badge">📷 CCTV</span>
+            <p>24/7 HD surveillance systems</p>
+          </div>
         </div>
-        <div class="float-card">
-          <div class="icon">🖨️</div>
-          <h4>Printers</h4>
-          <p>Laser & inkjet solutions</p>
+        <div class="float-card photo-card">
+          <img src="https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?w=400&q=80" alt="Printers" class="card-photo" />
+          <div class="card-overlay">
+            <span class="card-badge">🖨️ Printers</span>
+            <p>Laser &amp; inkjet solutions</p>
+          </div>
         </div>
-        <div class="float-card">
-          <div class="icon">🖥️</div>
-          <h4>Desktops</h4>
-          <p>Custom-built workstations</p>
+        <div class="float-card photo-card">
+          <img src="https://images.unsplash.com/photo-1593640495253-23196b27a87f?w=400&q=80" alt="Desktops" class="card-photo" />
+          <div class="card-overlay">
+            <span class="card-badge">🖥️ Desktops</span>
+            <p>Custom-built workstations</p>
+          </div>
         </div>
       </div>
     </div>
@@ -100,6 +108,34 @@
       <p>Customer Support</p>
     </div>
   </div>
+
+  <!-- BANNERS SLIDESHOW -->
+  <section class="slideshow-section" style="padding: 40px 5%; margin: 0 auto; max-width: 1300px; position: relative;">
+    <div class="slideshow-container">
+      <div class="mySlides fade-anim">
+        <img src="banner1.jpg" alt="Electronics Banner" style="width:100%; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); object-fit: cover; aspect-ratio: 16/9;">
+      </div>
+      <div class="mySlides fade-anim">
+        <img src="banner2.jpg" alt="Smartphones Banner" style="width:100%; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); object-fit: cover; aspect-ratio: 16/9;">
+      </div>
+      <div class="mySlides fade-anim">
+        <img src="banner3.jpg" alt="Gaming Banner" style="width:100%; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); object-fit: cover; aspect-ratio: 16/9;">
+      </div>
+      <div class="mySlides fade-anim">
+        <img src="https://images.unsplash.com/photo-1550009158-9ebf69173e03?q=80&w=2000&auto=format&fit=crop" alt="Premium Tech" style="width:100%; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); object-fit: cover; aspect-ratio: 16/9;">
+      </div>
+      
+      <a class="prev-slide" onclick="plusSlides(-1)">&#10094;</a>
+      <a class="next-slide" onclick="plusSlides(1)">&#10095;</a>
+      
+      <div class="dots-container">
+        <span class="slide-dot" onclick="currentSlide(1)"></span> 
+        <span class="slide-dot" onclick="currentSlide(2)"></span> 
+        <span class="slide-dot" onclick="currentSlide(3)"></span> 
+        <span class="slide-dot" onclick="currentSlide(4)"></span> 
+      </div>
+    </div>
+  </section>
 
   <!-- CATEGORIES -->
   <section>
