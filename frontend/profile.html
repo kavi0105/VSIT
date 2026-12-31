@@ -291,9 +291,9 @@ async function loadWishlist() {
         </div>
         <div class="wishlist-card-info">
           <h4 onclick="window.location='product-detail.html?id=${p.id}'">${p.name}</h4>
-          <div class="wishlist-card-price">Rs ${p.price.toLocaleString('en-LK')}</div>
+          <div class="wishlist-card-price">${p.price > 0 ? 'Rs ' + p.price.toLocaleString('en-LK') : 'Contact for Price'}</div>
           <div class="wishlist-card-actions">
-            <button class="btn-wish-cart" onclick="addToCartFromWishlist(${p.id})" ${!p.inStock?'disabled':''}>
+            <button class="btn-wish-cart" onclick="addToCartFromWishlist(${p.id})" ${!p.inStock || !(p.price > 0) ?'disabled':''}>
               ${p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}
             </button>
             <button class="btn-wish-remove" onclick="removeFromWishlist(${p.id})" title="Remove">🗑</button>

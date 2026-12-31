@@ -99,17 +99,17 @@ function productCard(p) {
   <div class="product-card" id="prod-${p.id}">
     <div class="product-img" style="cursor:pointer;" onclick="window.location='product-detail.html?id=${p.id}'">
       ${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}
-      ${p.photo1 ? `<img src="${p.photo1}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
+      ${p.photo1 ? `<img src="${p.photo1}" alt="${String(p.name).replace(/"/g, '&quot;')}" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
     </div>
     <div class="product-info">
       <h4>${p.name}</h4>
-      <p class="desc">${p.desc}</p>
+      <p class="desc">${p.desc || ''}</p>
       <div>
-        <span class="product-price">Rs ${p.price.toLocaleString('en-LK')}</span>
-        ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}
+        ${p.price > 0 ? `<span class="product-price">Rs ${p.price.toLocaleString('en-LK')}</span>
+        ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}` : '<span class="product-price" style="font-size:1rem;">Contact for Price</span>'}
       </div>
       <div class="product-actions">
-        <button class="btn-cart" onclick="addToCart(${p.id})" ${!p.inStock ? 'disabled style="opacity:.5"' : ''}>${p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}</button>
+        <button class="btn-cart" onclick="addToCart(${p.id})" ${!p.inStock || !(p.price > 0) ? 'disabled style="opacity:.5"' : ''}>${!(p.price > 0) ? '📞 Contact Us' : p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}</button>
         <button class="btn-wish" id="wish-${p.id}" onclick="toggleWishlist(${p.id}, this)">${wishlisted ? '❤️' : '🤍'}</button>
       </div>
     </div>

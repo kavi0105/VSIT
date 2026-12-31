@@ -331,6 +331,12 @@
       </div>
     </div>
 
+    <!-- Subcategory Filter (shown when the selected category has subcategories) -->
+    <div class="filter-section" id="subSection" style="display:none;">
+      <h4>Type</h4>
+      <div class="brand-list" id="subList"></div>
+    </div>
+
     <!-- Brand Filter -->
     <div class="filter-section">
       <h4>Brand</h4>
@@ -420,8 +426,10 @@ let priceMaxVal    = 75000;
 let selectedBrands = new Set();
 let inStockOnly    = false;
 let liveProducts   = [];   // populated from API or data.js fallback
+let selectedSubs   = new Set();
+let liveCategories = [];
 
-const PRICE_ABSOLUTE_MAX = 75000;
+let PRICE_ABSOLUTE_MAX = 75000;   // raised to the highest product price once products load
 const API_BASE = 'http://localhost:3000/api';
 
 // ── Load products from API (fallback to data.js) ────
@@ -435,15 +443,84 @@ async function loadLiveProducts() {
     liveProducts = typeof products !== 'undefined' ? products : [];
     console.warn('⚠️ API offline, using static data.js');
   }
+  setPriceRange();
+  await loadCategories();
   buildBrandList();
+  buildSubList();
   renderProducts();
 }
+
+// ── Helpers ─────────────────────────────────────────
+const hasPrice = p => typeof p.price === 'number' && p.price > 0;
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function priceHtml(p) {
+  if (!hasPrice(p)) return '<span class="product-price" style="font-size:1rem;">Contact for Price</span>';
+  return `<span class="product-price">Rs ${p.price.toLocaleString('en-LK')}</span>${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}`;
+}
+function cardImage(p) {
+  const im = p.images && p.images[0];
+  if (im) return `<img src="${esc(im.medium || im.src)}" srcset="${esc(im.srcset || '')}" sizes="(max-width:600px) 50vw, 300px" alt="${esc(im.alt || p.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;background:#fff;border-radius:16px;"/>`;
+  if (p.photo1) return `<img src="${esc(p.photo1)}" alt="${esc(p.name)}" loading="lazy" style="width:100%;height:100%;object-fit:${p.photo1.endsWith('.svg') ? 'contain' : 'cover'};border-radius:16px;"/>`;
+  return `<span>${p.icon || '📦'}</span>`;
+}
+
+// ── Price slider range follows the catalogue ────────
+function setPriceRange() {
+  const max = Math.max(0, ...liveProducts.filter(hasPrice).map(p => p.price));
+  const step = max > 500000 ? 5000 : max > 100000 ? 1000 : 500;
+  PRICE_ABSOLUTE_MAX = Math.max(75000, Math.ceil(max / step) * step);
+  ['rangeMin', 'rangeMax'].forEach(id => { const el = document.getElementById(id); el.max = PRICE_ABSOLUTE_MAX; el.step = step; });
+  document.getElementById('rangeMax').value = PRICE_ABSOLUTE_MAX;
+  priceMaxVal = PRICE_ABSOLUTE_MAX;
+  updatePriceFilter();
+}
+
+// ── Categories from the API: add buttons for categories beyond the built-in ones ──
+async function loadCategories() {
+  try {
+    const res = await fetch(API_BASE + '/categories', { cache: 'no-store' });
+    if (!res.ok) throw new Error();
+    liveCategories = await res.json();
+  } catch (e) { liveCategories = []; }
+  const bar = document.getElementById('filterBar');
+  liveCategories.filter(c => c.count > 0).forEach(c => {
+    if (bar.querySelector(`[data-cat="${c.slug}"]`)) return;
+    const b = document.createElement('button');
+    b.className = 'filter-btn'; b.dataset.cat = c.slug;
+    b.textContent = `${c.icon} ${c.name}`;
+    b.onclick = function () { setCategory(c.slug, this); };
+    bar.appendChild(b);
+  });
+  if (currentCat !== 'all') document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === currentCat));
+}
+
+// ── Subcategory list for the selected category ──────
+function buildSubList() {
+  const sec = document.getElementById('subSection');
+  const counts = {};
+  liveProducts.forEach(p => { if (p.subcategory && (currentCat === 'all' || p.cat === currentCat)) counts[p.subcategory] = (counts[p.subcategory] || 0) + 1; });
+  const subs = Object.keys(counts).sort();
+  if (currentCat === 'all' || subs.length < 2) { sec.style.display = 'none'; selectedSubs.clear(); return; }
+  sec.style.display = '';
+  document.getElementById('subList').innerHTML = subs.map(sb => `
+    <label class="brand-check">
+      <input type="checkbox" value="${esc(sb)}" ${selectedSubs.has(sb) ? 'checked' : ''} onchange="onSubChange(this)"/>
+      <span class="check-box"></span>
+      <span>${esc(sb)}</span>
+      <span class="brand-count">${counts[sb]}</span>
+    </label>`).join('');
+}
+function onSubChange(el) {
+  if (el.checked) selectedSubs.add(el.value); else selectedSubs.delete(el.value);
+  renderProducts();
+}
+function removeSub(sb) { selectedSubs.delete(sb); buildSubList(); renderProducts(); }
 
 // Override addToCart to use liveProducts instead of static products array
 function addToCart(id) {
   const cart = getCart();
   const prod = liveProducts.find(p => p.id === id);
-  if (!prod) return;
+  if (!prod || !hasPrice(prod)) return;
   const existing = cart.find(i => i.id === id);
   if (existing) existing.qty++;
   else cart.push({ ...prod, qty: 1 });
@@ -472,9 +549,9 @@ function buildBrandList() {
   const container = document.getElementById('brandList');
   container.innerHTML = sorted.map(b => `
     <label class="brand-check">
-      <input type="checkbox" value="${b}" onchange="onBrandChange(this)"/>
+      <input type="checkbox" value="${esc(b)}" onchange="onBrandChange(this)"/>
       <span class="check-box"></span>
-      <span>${b}</span>
+      <span>${esc(b)}</span>
       <span class="brand-count">${brandCount[b]}</span>
     </label>
   `).join('');
@@ -485,6 +562,8 @@ function setCategory(cat, btn) {
   currentCat = cat;
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  selectedSubs.clear();
+  buildSubList();
   renderProducts();
 }
 
@@ -498,7 +577,7 @@ function updatePriceFilter() {
   priceMinVal = minV;
   priceMaxVal = maxV;
   document.getElementById('priceMin').textContent = 'Rs ' + minV.toLocaleString('en-LK');
-  document.getElementById('priceMax').textContent = maxV >= PRICE_ABSOLUTE_MAX ? 'Rs 75,000+' : 'Rs ' + maxV.toLocaleString('en-LK');
+  document.getElementById('priceMax').textContent = maxV >= PRICE_ABSOLUTE_MAX ? 'Rs ' + PRICE_ABSOLUTE_MAX.toLocaleString('en-LK') + '+' : 'Rs ' + maxV.toLocaleString('en-LK');
   const pct1 = (minV / PRICE_ABSOLUTE_MAX) * 100;
   const pct2 = (maxV / PRICE_ABSOLUTE_MAX) * 100;
   const fill = document.getElementById('sliderFill');
@@ -527,11 +606,14 @@ function renderChips() {
   const container = document.getElementById('activeChips');
   const chips = [];
   if (priceMinVal > 0 || priceMaxVal < PRICE_ABSOLUTE_MAX) {
-    const label = `Rs ${priceMinVal.toLocaleString('en-LK')} – ${priceMaxVal >= PRICE_ABSOLUTE_MAX ? '75,000+' : priceMaxVal.toLocaleString('en-LK')}`;
+    const label = `Rs ${priceMinVal.toLocaleString('en-LK')} – ${priceMaxVal >= PRICE_ABSOLUTE_MAX ? PRICE_ABSOLUTE_MAX.toLocaleString('en-LK') + '+' : priceMaxVal.toLocaleString('en-LK')}`;
     chips.push(`<div class="active-chip">💰 ${label}<button onclick="resetPrice()">✕</button></div>`);
   }
   selectedBrands.forEach(b => {
-    chips.push(`<div class="active-chip">🏷️ ${b}<button onclick="removeBrand('${b}')">✕</button></div>`);
+    chips.push(`<div class="active-chip">🏷️ ${esc(b)}<button data-v="${esc(b)}" onclick="removeBrand(this.dataset.v)">✕</button></div>`);
+  });
+  selectedSubs.forEach(sb => {
+    chips.push(`<div class="active-chip">📂 ${esc(sb)}<button data-v="${esc(sb)}" onclick="removeSub(this.dataset.v)">✕</button></div>`);
   });
   if (inStockOnly) {
     chips.push(`<div class="active-chip">✅ In Stock<button onclick="toggleStock()">✕</button></div>`);
@@ -558,6 +640,8 @@ function clearAllFilters() {
   currentCat = 'all';
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
   selectedBrands.clear();
+  selectedSubs.clear();
+  buildSubList();
   document.querySelectorAll('.brand-check input').forEach(el => el.checked = false);
   inStockOnly = false;
   document.getElementById('stockSwitch').classList.remove('on');
@@ -573,16 +657,25 @@ function renderProducts() {
 
   let list = liveProducts.filter(p => {
     if (currentCat !== 'all' && p.cat !== currentCat) return false;
-    if (p.price < priceMinVal) return false;
-    if (priceMaxVal < PRICE_ABSOLUTE_MAX && p.price > priceMaxVal) return false;
+    const priceFiltered = priceMinVal > 0 || priceMaxVal < PRICE_ABSOLUTE_MAX;
+    if (!hasPrice(p)) { if (priceFiltered) return false; }   // "Contact for Price" items only without a price filter
+    else {
+      if (p.price < priceMinVal) return false;
+      if (priceMaxVal < PRICE_ABSOLUTE_MAX && p.price > priceMaxVal) return false;
+    }
+    if (selectedSubs.size > 0 && !selectedSubs.has(p.subcategory)) return false;
     if (selectedBrands.size > 0 && !selectedBrands.has(p.brand)) return false;
     if (inStockOnly && !p.inStock) return false;
-    if (search && !p.name.toLowerCase().includes(search) && !p.desc.toLowerCase().includes(search)) return false;
+    if (search) {
+      const hay = [p.name, p.desc, p.brand, p.model, p.partNumber, p.subcategory].filter(Boolean).join(' ').toLowerCase();
+      if (!search.split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
+    }
     return true;
   });
 
-  if (sort === 'low')  list.sort((a,b) => a.price - b.price);
-  if (sort === 'high') list.sort((a,b) => b.price - a.price);
+  const pv = (p, empty) => hasPrice(p) ? p.price : empty;   // unpriced items sort last
+  if (sort === 'low')  list.sort((a,b) => pv(a, Infinity) - pv(b, Infinity));
+  if (sort === 'high') list.sort((a,b) => pv(b, -Infinity) - pv(a, -Infinity));
   if (sort === 'name') list.sort((a,b) => a.name.localeCompare(b.name));
 
   const grid  = document.getElementById('productsGrid');
@@ -604,22 +697,21 @@ function renderProducts() {
         <div class="product-img">
           ${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}
           ${stockBadge}
-          ${p.photo1 ? `<img src="${p.photo1}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
+          ${cardImage(p)}
         </div>
         <div class="product-info">
-          <h4>${p.name}</h4>
-          <p class="desc">${p.desc}</p>
+          <h4>${esc(p.name)}</h4>
+          <p class="desc">${esc(p.desc || p.shortDescription || '')}</p>
           <div style="margin-bottom:4px;">
-            <span style="font-size:.72rem;color:var(--muted);background:var(--glass);padding:2px 8px;border-radius:50px;">${p.brand}</span>
+            <span style="font-size:.72rem;color:var(--muted);background:var(--glass);padding:2px 8px;border-radius:50px;">${esc(p.brand)}</span>
           </div>
           <div>
-            <span class="product-price">Rs ${p.price.toLocaleString('en-LK')}</span>
-            ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}
+            ${priceHtml(p)}
           </div>
           <div class="product-actions">
-            <button class="btn-cart" onclick="event.stopPropagation();addToCart(${p.id})" ${!p.inStock ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''}>
+            ${hasPrice(p) ? `<button class="btn-cart" onclick="event.stopPropagation();addToCart(${p.id})" ${!p.inStock ? 'disabled style="opacity:.5;cursor:not-allowed;"' : ''}>
               ${p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}
-            </button>
+            </button>` : `<a class="btn-cart" href="contact.html?product=${encodeURIComponent(p.name)}" onclick="event.stopPropagation()" style="text-decoration:none;text-align:center;">📞 Enquire</a>`}
             <a href="product-detail.html?id=${p.id}" onclick="event.stopPropagation()" style="padding:8px 12px;background:var(--glass);border:1px solid var(--border);color:var(--text);border-radius:8px;font-size:.8rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:background .2s;">👁 Details</a>
           </div>
         </div>

@@ -4,6 +4,8 @@ const fs = require('fs');
 const path = require('path');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const importRouter = require('./importer/routes');
+const { TAXONOMY } = require('./importer/categories');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -38,6 +40,27 @@ function writeDB(file, data) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   fs.writeFileSync(dbPath, JSON.stringify(data, null, 2));
 }
+
+// ─── Catalogue visibility & public sanitising ─────────
+// Products created by the bulk importer start as drafts; legacy products (no status) are live.
+// Internal data (supplier prices, import metadata, suggested prices) never leaves the admin API.
+function isPublished(p) { return !p.status || p.status === 'published'; }
+const PUBLIC_FIELDS = ['id', 'slug', 'name', 'cat', 'subcategory', 'brand', 'model', 'partNumber', 'inStock', 'stockStatus', 'icon',
+  'price', 'oldPrice', 'badge', 'desc', 'shortDescription', 'description', 'features', 'specs', 'variant', 'familyKey', 'warranty',
+  'photo1', 'photo2', 'photo3', 'youtubeUrl', 'websiteUrl', 'seo', 'priceVatIncluded', 'createdAt', 'updatedAt'];
+function publicProduct(p) {
+  const out = {};
+  for (const k of PUBLIC_FIELDS) if (p[k] !== undefined) out[k] = p[k];
+  if (Array.isArray(p.images)) out.images = p.images.map(i => ({ src: i.src, thumb: i.thumb, medium: i.medium, large: i.large, srcset: i.srcset, alt: i.alt, width: i.width, height: i.height }));
+  if (!(Number(p.price) > 0)) { out.price = null; out.contactForPrice = true; }
+  return out;
+}
+function adminFromRequest(req) {
+  const h = req.headers.authorization;
+  if (!h || !h.startsWith('Bearer ')) return null;
+  try { return jwt.verify(h.split(' ')[1], JWT_SECRET); } catch { return null; }
+}
+const searchText = p => [p.name, p.brand, p.model, p.partNumber, p.subcategory, p.cat, ...((p.seo && p.seo.keywords) || [])].filter(Boolean).join(' ').toLowerCase();
 
 // ─── Auto-create default admin on first run ──────────
 function initAdmin() {
@@ -105,23 +128,38 @@ app.post('/api/auth/verify', requireAuth, (req, res) => {
 // ════════════════════════════════════════════════════
 // GET all products (public) — supports ?cat=laptops&search=hp&inStock=true
 app.get('/api/products', (req, res) => {
-  let products = readDB('products.json');
-  const { cat, search, inStock } = req.query;
+  let products = readDB('products.json').filter(isPublished);
+  const { cat, sub, brand, search, inStock } = req.query;
   if (cat && cat !== 'all') products = products.filter(p => p.cat === cat);
-  if (search) products = products.filter(p =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    p.brand.toLowerCase().includes(search.toLowerCase())
-  );
+  if (sub) products = products.filter(p => p.subcategory === sub);
+  if (brand) products = products.filter(p => String(p.brand).toLowerCase() === String(brand).toLowerCase());
+  if (search) {
+    const words = String(search).toLowerCase().split(/\s+/).filter(Boolean);
+    products = products.filter(p => { const t = searchText(p); return words.every(w => t.includes(w)); });
+  }
   if (inStock !== undefined) products = products.filter(p => p.inStock === (inStock === 'true'));
-  res.json(products);
+  res.json(products.map(publicProduct));
 });
 
 // GET single product (public)
 app.get('/api/products/:id', (req, res) => {
   const products = readDB('products.json');
-  const product = products.find(p => p.id === parseInt(req.params.id));
-  if (!product) return res.status(404).json({ error: 'Product not found' });
-  res.json(product);
+  const key = req.params.id;
+  const product = /^\d+$/.test(key) ? products.find(p => p.id === parseInt(key)) : products.find(p => p.slug === key);
+  // drafts are visible only to a signed-in admin (preview)
+  if (!product || (!isPublished(product) && !adminFromRequest(req))) return res.status(404).json({ error: 'Product not found' });
+  res.json({ ...publicProduct(product), status: product.status || 'published' });
+});
+
+// GET categories (public) — the store's category tree with live product counts
+app.get('/api/categories', (req, res) => {
+  const live = readDB('products.json').filter(isPublished);
+  const cats = TAXONOMY.map(c => ({ slug: c.slug, name: c.name, icon: c.icon,
+    count: live.filter(p => p.cat === c.slug).length,
+    subs: c.subs.map(s => ({ name: s, count: live.filter(p => p.cat === c.slug && p.subcategory === s).length })).filter(s => s.count) }));
+  // categories used by existing products but not in the taxonomy are kept too
+  for (const slug of [...new Set(live.map(p => p.cat))]) if (!cats.find(c => c.slug === slug)) cats.push({ slug, name: slug.charAt(0).toUpperCase() + slug.slice(1), icon: '📦', count: live.filter(p => p.cat === slug).length, subs: [] });
+  res.json(cats);
 });
 
 // ─── Image Processing Helper ──────────────────────────
@@ -142,9 +180,10 @@ function saveBase64Image(dataStr) {
 app.post('/api/products', requireAuth, (req, res) => {
   const products = readDB('products.json');
   let { name, cat, brand, price, inStock, icon, desc, photo1, photo2, photo3 } = req.body;
-  if (!name || !cat || !brand || !price) {
-    return res.status(400).json({ error: 'name, cat, brand, price are required' });
+  if (!name || !cat || !brand) {
+    return res.status(400).json({ error: 'name, cat, brand are required' });
   }
+  const hasPrice = price !== undefined && price !== null && price !== '' && Number(price) > 0;
   const newProduct = {
     id: products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1,
     name,
@@ -155,7 +194,11 @@ app.post('/api/products', requireAuth, (req, res) => {
     photo1: saveBase64Image(photo1) || '',
     photo2: saveBase64Image(photo2) || '',
     photo3: saveBase64Image(photo3) || '',
-    price: Number(price),
+    price: hasPrice ? Number(price) : null,              // null = "Contact for Price"
+    priceStatus: hasPrice ? 'approved' : 'pending',
+    priceLocked: hasPrice,
+    status: ['draft', 'published'].includes(req.body.status) ? req.body.status : 'published',
+    subcategory: req.body.subcategory || '',
     oldPrice: req.body.oldPrice ? Number(req.body.oldPrice) : null,
     badge: req.body.badge || '',
     desc: desc || '',
@@ -173,7 +216,8 @@ app.put('/api/products/:id', requireAuth, (req, res) => {
   const idx = products.findIndex(p => p.id === parseInt(req.params.id));
   if (idx === -1) return res.status(404).json({ error: 'Product not found' });
   
-  const updatedData = { ...req.body };
+  const { id: _id, importMeta, priceStatus: _ps, priceLocked: _pl, ...updatedData } = req.body; // import metadata is managed by the importer
+  if (updatedData.status !== undefined && !['draft', 'published'].includes(updatedData.status)) delete updatedData.status;
   if (updatedData.photo1) updatedData.photo1 = saveBase64Image(updatedData.photo1);
   if (updatedData.photo2) updatedData.photo2 = saveBase64Image(updatedData.photo2);
   if (updatedData.photo3) updatedData.photo3 = saveBase64Image(updatedData.photo3);
@@ -182,7 +226,10 @@ app.put('/api/products/:id', requireAuth, (req, res) => {
     ...products[idx],
     ...updatedData,
     id: products[idx].id,
-    price: req.body.price ? Number(req.body.price) : products[idx].price,
+    // an admin-entered price is a confirmed selling price: the importer never overwrites it
+    ...('price' in req.body ? (Number(req.body.price) > 0
+      ? { price: Number(req.body.price), priceStatus: 'approved', priceLocked: true, priceSource: 'manual', suggestedPrice: undefined }
+      : (req.body.price === null || req.body.price === '' ? { price: null, priceStatus: 'pending', priceLocked: false } : { price: products[idx].price })) : { price: products[idx].price }),
     oldPrice: req.body.oldPrice ? Number(req.body.oldPrice) : products[idx].oldPrice,
     inStock: req.body.inStock !== undefined ? Boolean(req.body.inStock) : products[idx].inStock,
     updatedAt: new Date().toISOString()
@@ -197,6 +244,9 @@ app.delete('/api/products/:id', requireAuth, (req, res) => {
   const filtered = products.filter(p => p.id !== parseInt(req.params.id));
   if (filtered.length === products.length) return res.status(404).json({ error: 'Product not found' });
   writeDB('products.json', filtered);
+  const offers = readDB('supplier_offers.json');
+  const keep = offers.filter(o => o.productId !== parseInt(req.params.id));
+  if (keep.length !== offers.length) writeDB('supplier_offers.json', keep);
   res.json({ success: true, message: 'Product deleted successfully' });
 });
 
@@ -212,22 +262,82 @@ app.patch('/api/products/:id/stock', requireAuth, (req, res) => {
 });
 
 // ════════════════════════════════════════════════════
+//  ADMIN CATALOGUE ROUTES (drafts, review, publishing, supplier prices)
+// ════════════════════════════════════════════════════
+// GET all products incl. drafts, with review flags (admin only)
+app.get('/api/admin/products', requireAuth, (req, res) => {
+  const products = readDB('products.json');
+  const offers = readDB('supplier_offers.json');
+  const byProduct = new Map();
+  for (const o of offers) if (o.status === 'active') { if (!byProduct.has(o.productId)) byProduct.set(o.productId, []); byProduct.get(o.productId).push(o); }
+  res.json(products.map(p => ({
+    ...p,
+    status: p.status || 'published',
+    activeOffers: (byProduct.get(p.id) || []).map(o => ({ supplier: o.supplier, priceListDate: o.priceListDate, prices: o.prices, sourceFile: o.sourceFile })),
+  })));
+});
+
+// GET supplier price history of one product (admin only)
+app.get('/api/admin/products/:id/offers', requireAuth, (req, res) => {
+  const offers = readDB('supplier_offers.json').filter(o => o.productId === parseInt(req.params.id));
+  res.json(offers.sort((a, b) => String(b.priceListDate || '').localeCompare(String(a.priceListDate || ''))));
+});
+
+// POST publish / unpublish products (admin approval). Body: { ids:[...], status:'published'|'draft' }
+app.post('/api/admin/products/status', requireAuth, (req, res) => {
+  const { ids, status } = req.body || {};
+  if (!Array.isArray(ids) || !ids.length || !['published', 'draft'].includes(status)) return res.status(400).json({ error: 'ids[] and status (published|draft) required' });
+  const products = readDB('products.json');
+  const set = new Set(ids.map(Number));
+  const now = new Date().toISOString();
+  let changed = 0, withoutPrice = 0;
+  for (const p of products) {
+    if (!set.has(p.id)) continue;
+    p.status = status;
+    if (status === 'published') {
+      p.publishedAt = now; p.publishedBy = req.admin.username;
+      if (Number(p.price) > 0) { p.priceStatus = 'approved'; } else withoutPrice++;
+      if (p.importMeta) p.importMeta.reviewedBy = req.admin.username;
+    }
+    p.updatedAt = now; changed++;
+  }
+  writeDB('products.json', products);
+  res.json({ success: true, changed, publishedWithoutPrice: status === 'published' ? withoutPrice : 0 });
+});
+
+// Bulk Product Import (admin only — see backend/importer)
+app.use('/api/admin/import', importRouter({ requireAuth, jwtVerify: t => jwt.verify(t, JWT_SECRET) }));
+
+// ════════════════════════════════════════════════════
 //  ORDER ROUTES
 // ════════════════════════════════════════════════════
 // POST — Place new order (public, optionally attaches userId)
 app.post('/api/orders', (req, res) => {
   const orders = readDB('orders.json');
-  const { customer, cart, total, paymentMethod } = req.body;
+  const { customer, cart, paymentMethod } = req.body;
   if (!customer || !cart || !Array.isArray(cart) || cart.length === 0) {
     return res.status(400).json({ error: 'customer and cart items are required' });
   }
+  // Only live products with an approved price can be ordered; prices come from the catalogue, not the browser.
+  const catalogue = readDB('products.json');
+  const lines = [];
+  for (const item of cart) {
+    const p = catalogue.find(x => x.id === parseInt(item.id));
+    const qty = Math.max(1, Math.min(999, parseInt(item.qty) || 1));
+    if (!p || !isPublished(p)) return res.status(400).json({ error: `"${item.name || item.id}" is no longer available` });
+    if (!(Number(p.price) > 0)) return res.status(400).json({ error: `"${p.name}" has no online price yet — please contact us for a quote` });
+    lines.push({ id: p.id, name: p.name, price: Number(p.price), qty, icon: p.icon });
+  }
+  const subtotal = lines.reduce((s, i) => s + i.price * i.qty, 0);
+  const gst = Math.round(subtotal * 0.18);                       // same calculation as checkout.html
+  const delivery = subtotal > 999 ? 0 : 200;
   const newOrder = {
     orderId: '#VSIT-' + Date.now().toString().slice(-6),
     customer,
-    cart,
-    subtotal: req.body.subtotal || 0,
-    gst: req.body.gst || 0,
-    total: total || 0,
+    cart: lines,
+    subtotal,
+    gst,
+    total: subtotal + gst + delivery,
     paymentMethod: paymentMethod || 'cod',
     status: 'pending',
     createdAt: new Date().toISOString(),
@@ -447,6 +557,8 @@ app.get('/api/stats', requireAuth, (req, res) => {
   res.json({
     products: {
       total: products.length,
+      published: products.filter(isPublished).length,
+      drafts: products.filter(p => !isPublished(p)).length,
       inStock: products.filter(p => p.inStock).length,
       outOfStock: products.filter(p => !p.inStock).length,
       byCategory: catBreakdown
@@ -464,6 +576,36 @@ app.get('/api/stats', requireAuth, (req, res) => {
       total: users.length
     }
   });
+});
+
+// ════════════════════════════════════════════════════
+//  SEO PRODUCT URLS  /product/<slug>
+// ════════════════════════════════════════════════════
+const escHtml = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+app.get('/product/:slug', (req, res) => {
+  const products = readDB('products.json');
+  const p = products.find(x => x.slug === req.params.slug || String(x.id) === req.params.slug);
+  let html = fs.readFileSync(path.join(__dirname, '../frontend/product-detail.html'), 'utf8');
+  const visible = p && (isPublished(p) || adminFromRequest(req));
+  const head = ['<base href="/">'];
+  if (p && isPublished(p)) {
+    const seo = p.seo || {};
+    const title = seo.metaTitle || `${p.name} | VSIT`;
+    const desc = seo.metaDescription || p.shortDescription || p.desc || '';
+    const img = (p.images && p.images[0] && p.images[0].large) || p.photo1 || '';
+    html = html.replace(/<title>[^<]*<\/title>/, `<title>${escHtml(title)}</title>`)
+      .replace(/<meta name="description" content="[^"]*"\/?>/, `<meta name="description" content="${escHtml(desc)}"/>`);
+    head.push(`<link rel="canonical" href="/product/${escHtml(p.slug || p.id)}">`);
+    if (seo.keywords && seo.keywords.length) head.push(`<meta name="keywords" content="${escHtml(seo.keywords.join(', '))}">`);
+    head.push(`<meta property="og:title" content="${escHtml(title)}">`, `<meta property="og:description" content="${escHtml(desc)}">`);
+    if (img) head.push(`<meta property="og:image" content="${escHtml(img)}">`);
+    const ld = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, brand: { '@type': 'Brand', name: p.brand }, sku: p.partNumber || p.model || undefined, mpn: p.partNumber || undefined, description: desc, image: img || undefined };
+    if (Number(p.price) > 0) ld.offers = { '@type': 'Offer', priceCurrency: 'LKR', price: p.price, availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock' };
+    head.push(`<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`);
+  }
+  head.push(`<script>window.__PRODUCT_ID__ = ${visible ? Number(p.id) : 0};</script>`);
+  html = html.replace('<head>', '<head>\n' + head.join('\n'));
+  res.status(visible ? 200 : 404).type('html').send(html);
 });
 
 // ─── Start server ─────────────────────────────────────

@@ -375,13 +375,17 @@
         <span class="detail-old-price" id="detailOldPrice" style="display:none"></span>
         <span class="detail-save" id="detailSave" style="display:none"></span>
       </div>
-      <div class="detail-gst">Inclusive of 18% GST • Free delivery on orders above Rs 999</div>
+      <div class="detail-gst" id="detailGst">Inclusive of 18% GST • Free delivery on orders above Rs 999</div>
+      <div class="detail-gst" id="detailIds" style="display:none;margin-top:-14px;"></div>
 
       <hr class="detail-divider"/>
 
       <p class="detail-desc" id="detailDesc">Loading description...</p>
 
       <div class="spec-list" id="specList"></div>
+
+      <!-- Specification table (imported products) -->
+      <table id="specTable" style="display:none;width:100%;border-collapse:collapse;margin:14px 0;font-size:.85rem;"></table>
 
       <hr class="detail-divider"/>
 
@@ -440,13 +444,19 @@ function getYouTubeId(url) {
 }
 
 // ── Load product from URL param ─────────────────────
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+const hasPrice = p => typeof p.price === 'number' && p.price > 0;
+
 async function loadProduct() {
   const params = new URLSearchParams(window.location.search);
-  const id = parseInt(params.get('id'));
+  // SEO URLs (/product/<slug>) are served with window.__PRODUCT_ID__ set by the server
+  const id = parseInt(window.__PRODUCT_ID__ || params.get('id'));
   if (!id) { showNotFound(); return; }
 
   try {
-    const res = await fetch(`${API_BASE}/products/${id}`, { cache: 'no-store' });
+    // a signed-in admin can preview draft products
+    const adminToken = localStorage.getItem('vsit_admin_token');
+    const res = await fetch(`${API_BASE}/products/${id}`, { cache: 'no-store', headers: adminToken ? { Authorization: 'Bearer ' + adminToken } : {} });
     if (!res.ok) throw new Error('Not found');
     const p = await res.json();
     currentProduct = p;
@@ -467,27 +477,40 @@ function showNotFound() {
 
 // ── Render product detail ───────────────────────────
 function renderProduct(p) {
-  document.title = `${p.name} | VSIT`;
-  document.querySelector('meta[name=description]').content = p.desc;
+  document.title = (p.seo && p.seo.metaTitle) || `${p.name} | VSIT`;
+  const metaDesc = document.querySelector('meta[name=description]');
+  if (metaDesc) metaDesc.content = (p.seo && p.seo.metaDescription) || p.shortDescription || p.desc || '';
+  if (p.status === 'draft') {
+    const bar = document.createElement('div');
+    bar.textContent = '📝 Draft preview — this product is not visible to customers until it is published in the admin panel.';
+    bar.style.cssText = 'background:#fef3c7;color:#92400e;padding:10px 6%;font-size:.85rem;font-weight:600;text-align:center;';
+    document.getElementById('detailContent').prepend(bar);
+  }
 
   // Hero image
   const mainPhotoEl = document.getElementById('mainPhoto');
   const heroIconEl = document.getElementById('heroIcon');
   const galleryEl = document.getElementById('photoGallery');
-  
-  const photos = [p.photo1, p.photo2, p.photo3].filter(Boolean);
-  
+
+  // imported products carry optimised images (thumb / medium / large); others use photo1..3
+  const imgs = (p.images && p.images.length)
+    ? p.images.map(im => ({ main: im.large || im.src, thumb: im.thumb || im.medium, srcset: im.srcset, alt: im.alt || p.name }))
+    : [p.photo1, p.photo2, p.photo3].filter(Boolean).map((u, i) => ({ main: u, thumb: u, alt: i ? `${p.name} – view ${i + 1}` : p.name }));
+  const photos = imgs.map(i => i.main);
+
   if (photos.length > 0) {
     heroIconEl.style.display = 'none';
     mainPhotoEl.src = photos[0];
+    mainPhotoEl.alt = imgs[0].alt;
+    if (imgs[0].srcset) { mainPhotoEl.srcset = imgs[0].srcset; mainPhotoEl.sizes = '(max-width:900px) 100vw, 600px'; }
     mainPhotoEl.style.display = 'block';
-    
+
     if (photos.length > 1) {
-      galleryEl.innerHTML = photos.map((url, i) => `
-        <img src="${url}" 
-             alt="Thumbnail ${i+1}" 
-             style="width:60px;height:60px;object-fit:cover;border-radius:8px;cursor:pointer;border:2px solid ${i===0?'#7c3aed':'transparent'};"
-             onclick="document.getElementById('mainPhoto').src='${url}'; Array.from(this.parentElement.children).forEach(c=>c.style.borderColor='transparent'); this.style.borderColor='#7c3aed';"
+      galleryEl.innerHTML = imgs.map((im, i) => `
+        <img src="${esc(im.thumb)}" data-main="${esc(im.main)}" data-srcset="${esc(im.srcset || '')}"
+             alt="${esc(im.alt)}" loading="lazy"
+             style="width:60px;height:60px;object-fit:${p.images && p.images.length ? 'contain;background:#fff' : 'cover'};border-radius:8px;cursor:pointer;border:2px solid ${i===0?'#7c3aed':'transparent'};"
+             onclick="const m=document.getElementById('mainPhoto'); m.srcset=this.dataset.srcset; m.src=this.dataset.main; m.alt=this.alt; Array.from(this.parentElement.children).forEach(c=>c.style.borderColor='transparent'); this.style.borderColor='#7c3aed';"
         />
       `).join('');
     } else {
@@ -526,13 +549,23 @@ function renderProduct(p) {
 
   // Breadcrumb & meta
   document.getElementById('breadCat').textContent = capitalize(p.cat);
-  document.getElementById('detailCat').textContent = capitalize(p.cat);
+  document.getElementById('detailCat').textContent = p.subcategory ? `${capitalize(p.cat)} · ${p.subcategory}` : capitalize(p.cat);
   document.getElementById('detailName').textContent = p.name;
   document.getElementById('detailBrand').textContent = p.brand;
+  const ids = [p.model && `Model: ${p.model}`, p.partNumber && `Part No: ${p.partNumber}`, p.warranty && `Warranty: ${p.warranty}`].filter(Boolean);
+  if (ids.length) { const el = document.getElementById('detailIds'); el.textContent = ids.join(' • '); el.style.display = 'block'; }
 
-  // Price
-  document.getElementById('detailPrice').textContent = 'Rs ' + p.price.toLocaleString('en-LK');
-  if (p.oldPrice) {
+  // Price ("Contact for Price" until an admin approves a selling price)
+  const gstEl = document.getElementById('detailGst');
+  if (!hasPrice(p)) {
+    document.getElementById('detailPrice').textContent = 'Contact for Price';
+    gstEl.textContent = 'Call or message us for the latest price and availability';
+  } else {
+    document.getElementById('detailPrice').textContent = 'Rs ' + p.price.toLocaleString('en-LK');
+    // imported products state VAT only when it is known; legacy products keep the original note
+    if ('priceVatIncluded' in p || Array.isArray(p.specs)) gstEl.textContent = (p.priceVatIncluded === true ? 'Price includes VAT • ' : p.priceVatIncluded === false ? 'Price excludes VAT • ' : '') + 'Free delivery on orders above Rs 999';
+  }
+  if (hasPrice(p) && p.oldPrice) {
     document.getElementById('detailOldPrice').textContent = 'Rs ' + p.oldPrice.toLocaleString('en-LK');
     document.getElementById('detailOldPrice').style.display = 'inline';
     const save = Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100);
@@ -541,17 +574,40 @@ function renderProduct(p) {
   }
 
   // Description → parse into spec lines
-  document.getElementById('detailDesc').textContent = p.desc;
-  const specs = p.desc ? p.desc.split(',').map(s => s.trim()).filter(Boolean) : [];
-  if (specs.length > 1) {
-    document.getElementById('specList').innerHTML = specs.map(s => `
-      <div class="spec-item">${s}</div>`).join('');
-    document.getElementById('detailDesc').style.display = 'none';
+  if (Array.isArray(p.features) || Array.isArray(p.specs)) {
+    // imported product: key features + specification table, exactly as given by the supplier
+    document.getElementById('detailDesc').textContent = p.shortDescription || p.desc || '';
+    const feats = (p.features || []).slice(0, 12);
+    document.getElementById('specList').innerHTML = feats.map(s => `<div class="spec-item">${esc(s)}</div>`).join('');
+    const rows = (p.specs || []);
+    if (rows.length) {
+      const t = document.getElementById('specTable');
+      t.innerHTML = '<caption style="text-align:left;font-weight:700;padding:6px 0;">Specifications</caption>' + rows.map(r => `
+        <tr><th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);color:var(--muted);font-weight:600;width:38%;">${esc(r.key)}</th>
+        <td style="padding:7px 10px;border-bottom:1px solid var(--border);">${esc(r.value)}</td></tr>`).join('');
+      t.style.display = 'table';
+    }
+    if (!feats.length && !(p.shortDescription || p.desc)) document.getElementById('detailDesc').style.display = 'none';
+  } else {
+    document.getElementById('detailDesc').textContent = p.desc;
+    const specs = p.desc ? p.desc.split(',').map(s => s.trim()).filter(Boolean) : [];
+    if (specs.length > 1) {
+      document.getElementById('specList').innerHTML = specs.map(s => `
+        <div class="spec-item">${esc(s)}</div>`).join('');
+      document.getElementById('detailDesc').style.display = 'none';
+    }
   }
 
   // Cart button
   const cartBtn = document.getElementById('cartBtn');
-  if (!p.inStock) {
+  if (!hasPrice(p)) {
+    const a = document.createElement('a');
+    a.className = cartBtn.className; a.id = 'cartBtn';
+    a.href = `contact.html?product=${encodeURIComponent(p.name)}`;
+    a.textContent = '📞 Enquire for Price';
+    a.style.textDecoration = 'none'; a.style.textAlign = 'center';
+    cartBtn.replaceWith(a);
+  } else if (!p.inStock) {
     cartBtn.textContent = '⏳ Out of Stock';
     cartBtn.disabled = true;
   }
@@ -574,7 +630,7 @@ function renderProduct(p) {
 
 // ── Add to cart ─────────────────────────────────────
 function doAddToCart() {
-  if (!currentProduct) return;
+  if (!currentProduct || !hasPrice(currentProduct)) return;
   const cart = getCart();
   const existing = cart.find(i => i.id === currentProduct.id);
   if (existing) existing.qty++;
@@ -608,16 +664,17 @@ function renderRelated(list) {
     <div class="product-card" onclick="window.location='product-detail.html?id=${p.id}'" style="cursor:pointer;">
       <div class="product-img">
         ${p.badge ? `<div class="product-badge">${p.badge}</div>` : ''}
-        ${p.photo1 ? `<img src="${p.photo1}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
+        ${p.images && p.images[0] ? `<img src="${esc(p.images[0].medium)}" alt="${esc(p.images[0].alt || p.name)}" loading="lazy" style="width:100%;height:100%;object-fit:contain;background:#fff;border-radius:16px;"/>`
+          : p.photo1 ? `<img src="${esc(p.photo1)}" alt="${esc(p.name)}" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:16px;"/>` : `<span>${p.icon}</span>`}
       </div>
       <div class="product-info">
-        <h4>${p.name}</h4>
-        <p class="desc">${p.desc}</p>
-        <div><span class="product-price">Rs ${p.price.toLocaleString('en-LK')}</span>
-        ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}</div>
+        <h4>${esc(p.name)}</h4>
+        <p class="desc">${esc(p.desc || p.shortDescription || '')}</p>
+        <div>${hasPrice(p) ? `<span class="product-price">Rs ${p.price.toLocaleString('en-LK')}</span>
+        ${p.oldPrice ? `<span class="product-old">Rs ${p.oldPrice.toLocaleString('en-LK')}</span>` : ''}` : '<span class="product-price" style="font-size:1rem;">Contact for Price</span>'}</div>
         <div class="product-actions">
-          <button class="btn-cart" onclick="event.stopPropagation();relatedAddToCart(${p.id})" ${!p.inStock?'disabled':''}>
-            ${p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}
+          <button class="btn-cart" onclick="event.stopPropagation();relatedAddToCart(${p.id})" ${!p.inStock || !hasPrice(p) ?'disabled':''}>
+            ${!hasPrice(p) ? '📞 Contact Us' : p.inStock ? '🛒 Add to Cart' : '⏳ Out of Stock'}
           </button>
         </div>
       </div>
@@ -629,6 +686,7 @@ function relatedAddToCart(id) {
   fetch(`${API_BASE}/products/${id}`, { cache: 'no-store' })
     .then(r => r.json())
     .then(p => {
+      if (!hasPrice(p)) return;
       const cart = getCart();
       const existing = cart.find(i => i.id === p.id);
       if (existing) existing.qty++;

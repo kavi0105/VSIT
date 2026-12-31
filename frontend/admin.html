@@ -21,6 +21,21 @@
       min-height: 100vh
     }
 
+    /* Bulk import */
+    .bi-tab.active { background: linear-gradient(135deg, #7c3aed, #4f46e5); color: #fff }
+    .bi-drop { border: 2px dashed #2d3148; border-radius: 12px; padding: 28px; text-align: center; transition: border-color .2s, background .2s }
+    .bi-drop.over { border-color: #7c3aed; background: rgba(124, 58, 237, .08) }
+    .bi-progress { height: 8px; background: #0f1117; border-radius: 8px; overflow: hidden; margin: 12px 0 6px }
+    .bi-progress div { height: 100%; width: 0; background: linear-gradient(90deg, #7c3aed, #4f46e5); transition: width .4s }
+    .bi-table td { vertical-align: top }
+    .bi-table img { width: 56px; height: 56px; object-fit: contain; background: #fff; border-radius: 6px }
+    .bi-flag { display: inline-block; margin: 1px; padding: 1px 7px; border-radius: 10px; font-size: .66rem; background: rgba(251, 191, 36, .12); color: #fbbf24 }
+    .bi-flag.info { background: rgba(99, 102, 241, .12); color: #818cf8 }
+    .bi-prices { font-size: .74rem; color: #94a3b8; white-space: nowrap }
+    .bi-prices b { color: #e2e8f0 }
+    .bi-inp { width: 110px; padding: 5px 8px; background: #0f1117; border: 1px solid #2d3148; border-radius: 6px; color: #e2e8f0; font-family: inherit; font-size: .8rem }
+    .stats .stat-card .value.small { font-size: 1.3rem }
+
     /* Login */
     #loginScreen {
       display: flex;
@@ -590,6 +605,7 @@
       <nav class="sb-nav">
         <a href="#" class="active" onclick="showSection('dashboard',this)">📊 Dashboard</a>
         <a href="#" onclick="showSection('products',this)">📦 Products</a>
+        <a href="#" onclick="showSection('bulkimport',this);BulkImport.open()">📥 Bulk Product Import</a>
         <a href="#" onclick="showSection('orders',this)">🛒 Orders</a>
         <a href="#" onclick="showSection('members',this)">👥 Members</a>
       </nav>
@@ -661,24 +677,37 @@
             <option value="security">Security</option>
             <option value="networking">Networking</option>
           </select>
+          <select class="filter-sel" id="prodStatus" onchange="filterProducts()">
+            <option value="">All Statuses</option>
+            <option value="published">✅ Published</option>
+            <option value="draft">📝 Draft</option>
+            <option value="review">⚠️ Draft – needs review</option>
+            <option value="noprice">💬 Contact for Price</option>
+          </select>
           <button class="btn-add" onclick="openModal()">+ Add Product</button>
+          <button class="btn-add" style="background:rgba(74,222,128,.15);color:#4ade80" onclick="bulkSetStatus('published')">✅ Publish selected</button>
+          <button class="btn-add" style="background:transparent;border:1px solid #2d3148;color:#94a3b8" onclick="bulkSetStatus('draft')">📝 Unpublish selected</button>
+          <span id="prodCount" style="color:#64748b;font-size:.84rem;align-self:center"></span>
         </div>
         <div class="card">
           <table>
             <thead>
               <tr>
+                <th><input type="checkbox" id="prodAll" onchange="toggleAllProducts(this.checked)" title="Select all shown" /></th>
                 <th>Icon</th>
                 <th>Name</th>
                 <th>Brand</th>
                 <th>Category</th>
                 <th>Price</th>
                 <th>Stock</th>
+                <th>Status</th>
                 <th>Badge</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="prodTable"></tbody>
           </table>
+          <div style="padding:12px;text-align:center"><button class="btn-sm btn-edit" id="prodMore" style="display:none" onclick="prodLimit+=100;filterProducts(true)">Show more</button></div>
         </div>
       </div>
 
@@ -736,6 +765,142 @@
           </table>
         </div>
       </div>
+
+      <!-- BULK PRODUCT IMPORT -->
+      <div class="section" id="bulkimport">
+        <h1>📥 Bulk Product Import</h1>
+        <div class="toolbar bi-tabs">
+          <button class="btn-sm btn-edit bi-tab active" data-tab="new" onclick="BulkImport.tab('new')">➕ New import</button>
+          <button class="btn-sm btn-edit bi-tab" data-tab="job" onclick="BulkImport.tab('job')">🔎 Preview &amp; import</button>
+          <button class="btn-sm btn-edit bi-tab" data-tab="history" onclick="BulkImport.tab('history')">🕘 History</button>
+          <button class="btn-sm btn-edit bi-tab" data-tab="settings" onclick="BulkImport.tab('settings')">⚙️ Settings</button>
+        </div>
+
+        <!-- New import -->
+        <div class="bi-panel" id="bi-new">
+          <div class="card" style="padding:20px">
+            <div id="biDrop" class="bi-drop">
+              <div style="font-size:2rem">📄📊🖼️</div>
+              <b>Drag &amp; drop supplier price lists here</b>
+              <div style="color:#64748b;font-size:.8rem;margin-top:4px">PDF (incl. scanned), Excel (.xlsx/.xls), CSV, JPG/PNG — up to 60 files, 60 MB each. Files are stored privately and never shown to visitors.</div>
+              <input type="file" id="biFiles" multiple accept=".pdf,.xlsx,.xlsm,.xls,.csv,.jpg,.jpeg,.png,.webp" style="display:none" />
+              <button class="btn-sm btn-edit" style="margin-top:10px" onclick="document.getElementById('biFiles').click()">Choose files…</button>
+            </div>
+            <table style="margin-top:14px"><tbody id="biFileList"></tbody></table>
+            <div class="modal-btns" style="justify-content:flex-start">
+              <button class="btn-save" onclick="BulkImport.upload()">⬆️ Upload &amp; analyse (dry run)</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>📁 Price lists in the project's /price-lists folder</h3>
+              <div><button class="btn-sm btn-edit" onclick="BulkImport.loadFolder()">🔄 Refresh</button>
+              <button class="btn-sm btn-edit" onclick="BulkImport.scan()">🔍 Analyse selected (dry run)</button></div></div>
+            <table><thead><tr><th><input type="checkbox" checked onchange="document.querySelectorAll('.bi-folder-cb').forEach(c=>c.checked=this.checked)" /></th><th>File</th><th>Size</th><th>Modified</th><th>Supplier override</th></tr></thead>
+              <tbody id="biFolder"></tbody></table>
+          </div>
+        </div>
+
+        <!-- Job preview -->
+        <div class="bi-panel" id="bi-job" style="display:none">
+          <div id="biJobEmpty" class="card" style="padding:20px;color:#64748b">No import selected. Start a new import or open one from History.</div>
+          <div id="biJob" style="display:none">
+            <div class="card" style="padding:16px 20px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <div><b id="biJobTitle"></b> <span class="badge" id="biJobStatus"></span>
+                  <div style="color:#64748b;font-size:.78rem" id="biJobMeta"></div></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap" id="biJobActions"></div>
+              </div>
+              <div class="bi-progress"><div id="biProgressBar"></div></div>
+              <div style="color:#94a3b8;font-size:.78rem" id="biProgressMsg"></div>
+            </div>
+            <div class="stats" id="biReport"></div>
+            <details class="card" style="padding:12px 20px"><summary style="cursor:pointer;font-weight:600">📄 Files processed</summary>
+              <table style="margin-top:10px"><thead><tr><th>File</th><th>Status</th><th>Supplier</th><th>Price-list date</th><th>Rows</th><th>Images</th><th>Notes</th></tr></thead><tbody id="biJobFiles"></tbody></table>
+            </details>
+            <div class="toolbar">
+              <select class="filter-sel" id="biFilter" onchange="BulkImport.items(0)">
+                <option value="all">All items</option><option value="new">New products</option><option value="update">Existing (update)</option>
+                <option value="review">⚠️ Needs review</option><option value="conflicts">Conflicting prices</option><option value="duplicates">Possible duplicates</option>
+                <option value="pricechange">Price changes</option><option value="multisupplier">Several suppliers</option><option value="noprice">No price</option>
+                <option value="noimage">No image</option><option value="skip">Skipped</option><option value="errors">Import errors</option>
+              </select>
+              <select class="filter-sel" id="biCat" onchange="BulkImport.items(0)"><option value="">All categories</option></select>
+              <select class="filter-sel" id="biSupplier" onchange="BulkImport.items(0)"><option value="">All suppliers</option></select>
+              <input class="search-inp" id="biSearch" placeholder="🔍 Title, model, part no…" oninput="clearTimeout(window._bis);window._bis=setTimeout(()=>BulkImport.items(0),300)" />
+              <button class="btn-sm btn-edit" onclick="BulkImport.selectAll(true)">☑ Select all (filtered)</button>
+              <button class="btn-sm btn-del" onclick="BulkImport.selectAll(false)">☐ Deselect all (filtered)</button>
+              <span id="biSelCount" style="color:#64748b;font-size:.84rem;align-self:center"></span>
+            </div>
+            <div class="card" style="overflow-x:auto">
+              <table class="bi-table">
+                <thead><tr><th></th><th>Image</th><th>Product</th><th>Category</th><th>Supplier prices (internal)</th><th>Selling price</th><th>Action</th><th>Flags</th><th></th></tr></thead>
+                <tbody id="biItems"></tbody>
+              </table>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;color:#64748b;font-size:.8rem">
+                <span id="biPageInfo"></span>
+                <span><button class="btn-sm btn-edit" onclick="BulkImport.page(-1)">◀ Prev</button> <button class="btn-sm btn-edit" onclick="BulkImport.page(1)">Next ▶</button></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- History -->
+        <div class="bi-panel" id="bi-history" style="display:none">
+          <div class="card">
+            <table><thead><tr><th>Started</th><th>Source</th><th>Files</th><th>Status</th><th>Products</th><th>New / existing</th><th>Review</th><th>By</th><th></th></tr></thead>
+              <tbody id="biHistory"></tbody></table>
+          </div>
+        </div>
+
+        <!-- Settings -->
+        <div class="bi-panel" id="bi-settings" style="display:none">
+          <div class="card" style="padding:20px">
+            <h3 style="margin-bottom:12px">💰 Selling-price rule</h3>
+            <p style="color:#64748b;font-size:.8rem;margin-bottom:12px">Supplier cost, dealer, wholesale and MRP are stored separately and never shown publicly. Products without an approved price show “Contact for Price”. Confirmed (manual or published) prices are never overwritten by an import.</p>
+            <div class="form-row">
+              <div class="form-group"><label>Mode</label><select id="bsMode">
+                <option value="none">None — no automatic selling price (Contact for Price)</option>
+                <option value="mrp">Use supplier MRP / end-user price</option>
+                <option value="markup">Cost + markup %</option>
+                <option value="margin">Cost at target margin %</option></select></div>
+              <div class="form-group"><label>Cost basis (markup / margin)</label><select id="bsBasis">
+                <option value="dealer">Dealer / DPP</option><option value="wholesale">Wholesale / reseller</option><option value="list">List price</option><option value="mrp">MRP</option></select></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Prefer basis value that is</label><select id="bsBasisVat"><option value="excl">VAT exclusive</option><option value="incl">VAT inclusive</option><option value="unstated">VAT not stated</option></select></div>
+              <div class="form-group"><label>For MRP mode prefer</label><select id="bsMrpVat"><option value="incl">VAT inclusive MRP</option><option value="excl">VAT exclusive MRP</option><option value="unstated">VAT not stated</option></select></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Markup %</label><input id="bsMarkup" type="number" min="0" step="0.1" /></div>
+              <div class="form-group"><label>Margin %</label><input id="bsMargin" type="number" min="0" max="99" step="0.1" /></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>VAT %</label><input id="bsVat" type="number" min="0" step="0.1" /></div>
+              <div class="form-group"><label><input type="checkbox" id="bsAddVat" style="width:auto" /> Add VAT when the source states the basis price excludes VAT</label></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Round up to nearest (Rs, 0 = none)</label><input id="bsRound" type="number" min="0" /></div>
+              <div class="form-group"><label>Preferred supplier (optional)</label><input id="bsPrefSupplier" placeholder="exact supplier name" /></div>
+            </div>
+            <h3 style="margin:16px 0 12px">📑 Extraction</h3>
+            <div class="form-row">
+              <div class="form-group"><label><input type="checkbox" id="bsHidden" style="width:auto" /> Read hidden Excel sheets (usually internal cost sheets — off by default)</label></div>
+              <div class="form-group"><label>Max images per product</label><input id="bsMaxImg" type="number" min="1" max="6" /></div>
+            </div>
+            <div class="form-group"><label>Supplier aliases — one per line: <code>text found in file/letterhead = Supplier name</code></label><textarea id="bsAliases" rows="5"></textarea></div>
+            <div class="form-group"><label>Category rules — one per line: <code>regex =&gt; category-slug / Subcategory</code> (checked before built-in rules)</label><textarea id="bsRules" rows="4" placeholder="ups|inverter => power / UPS"></textarea></div>
+            <h3 style="margin:16px 0 12px">🖼️ Manufacturer image search (optional)</h3>
+            <p style="color:#64748b;font-size:.8rem;margin-bottom:12px">Missing images can be fetched from official manufacturer domains only, matched on the exact model number. This needs a Google Programmable Search API key and search-engine ID (paid beyond the free quota). Alternatively, set an official product-page URL on an item in the preview. Downloaded images are flagged so you can confirm reuse rights.</p>
+            <div class="form-row">
+              <div class="form-group"><label>Provider</label><select id="bsProvider"><option value="none">None</option><option value="google-cse">Google Programmable Search</option></select></div>
+              <div class="form-group"><label>Search engine ID (cx)</label><input id="bsCx" /></div>
+            </div>
+            <div class="form-group"><label>API key</label><input id="bsKey" type="password" autocomplete="off" /></div>
+            <div class="form-group"><label>Extra official domains — one per line: <code>Brand: domain1, domain2</code></label><textarea id="bsDomains" rows="3"></textarea></div>
+            <div class="modal-btns" style="justify-content:flex-start"><button class="btn-save" onclick="BulkImport.saveSettings()">💾 Save settings</button></div>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -774,7 +939,16 @@
         <div class="form-group"><label>Icon (emoji)</label><input id="fIcon" placeholder="💻" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Price (Rs) *</label><input id="fPrice" type="number" placeholder="52999" /></div>
+        <div class="form-group"><label>Subcategory</label><select id="fSub"><option value="">—</option></select></div>
+        <div class="form-group"><label>Status</label>
+          <select id="fStatus">
+            <option value="published">✅ Published (visible in store)</option>
+            <option value="draft">📝 Draft (hidden)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Price (Rs) <span style="color:#64748b">— leave empty for "Contact for Price"</span></label><input id="fPrice" type="number" placeholder="52999" /><small id="fPriceHint" style="color:#fbbf24;font-size:.72rem"></small></div>
         <div class="form-group"><label>Old Price (Rs)</label><input id="fOldPrice" type="number" placeholder="59999" />
         </div>
       </div>
@@ -814,6 +988,43 @@
       <div class="modal-btns">
         <button class="btn-cancel" onclick="closeModal()">Cancel</button>
         <button class="btn-save" onclick="saveProduct()">💾 Save Product</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IMPORT ITEM EDIT MODAL -->
+  <div class="modal-bg" id="biModalBg">
+    <div class="modal" style="width:760px">
+      <h3>✏️ Edit import item</h3>
+      <input type="hidden" id="biEId" />
+      <div class="form-group"><label>Title</label><input id="biETitle" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Brand</label><input id="biEBrand" /></div>
+        <div class="form-group"><label>Model</label><input id="biEModel" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Part number</label><input id="biEPart" /></div>
+        <div class="form-group"><label>SKU</label><input id="biESku" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Category</label><select id="biECat" onchange="BulkImport.fillSubs('biESub', this.value)"></select></div>
+        <div class="form-group"><label>Subcategory</label><select id="biESub"></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Warranty</label><input id="biEWarranty" /></div>
+        <div class="form-group"><label>Stock status</label><input id="biEStock" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Manual selling price (Rs) — approved price</label><input id="biEPrice" type="number" min="0" /></div>
+        <div class="form-group"><label>Preferred supplier for price</label><select id="biEPrefSup"></select></div>
+      </div>
+      <div class="form-group"><label>Short description</label><textarea id="biEShort"></textarea></div>
+      <div class="form-group"><label>Specifications — one per line: <code>Key: Value</code> (only facts from the supplier or manufacturer)</label><textarea id="biESpecs" rows="6"></textarea></div>
+      <div class="form-group"><label>Official manufacturer product page (optional, for image download)</label><input id="biEPage" placeholder="https://www.lenovo.com/…" /></div>
+      <div id="biEInfo" style="font-size:.78rem;color:#94a3b8"></div>
+      <div class="modal-btns">
+        <button class="btn-cancel" onclick="document.getElementById('biModalBg').classList.remove('open')">Cancel</button>
+        <button class="btn-save" onclick="BulkImport.saveItem()">💾 Save</button>
       </div>
     </div>
   </div>
@@ -890,7 +1101,7 @@
       try {
         const r = await fetch(API + '/stats', { headers: { Authorization: 'Bearer ' + token } });
         const d = await r.json();
-        document.getElementById('sTotal').textContent = d.products.total;
+        document.getElementById('sTotal').textContent = d.products.total + (d.products.drafts ? ` (${d.products.drafts} drafts)` : '');
         document.getElementById('sInStock').textContent = d.products.inStock;
         document.getElementById('sOutStock').textContent = d.products.outOfStock + ' out of stock';
         document.getElementById('sOrders').textContent = d.orders.total;
@@ -911,38 +1122,100 @@
     }
 
     // ─── Products ────────────────────────────────────────
+    // HTML-escape (product data comes from supplier documents)
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    let CATEGORIES = [];   // store taxonomy (from the importer)
+    let prodLimit = 100;
+    const prodSelected = new Set();
+
+    async function loadCategories() {
+      try {
+        const r = await fetch(API + '/admin/import/categories', { headers: { Authorization: 'Bearer ' + token } });
+        if (!r.ok) return;
+        CATEGORIES = await r.json();
+        const opts = CATEGORIES.map(c => `<option value="${c.slug}">${c.icon} ${esc(c.name)}</option>`).join('');
+        document.getElementById('prodCat').innerHTML = '<option value="">All Categories</option>' + opts;
+        document.getElementById('fCat').innerHTML = opts;
+        if (window.BulkImport) BulkImport.setCategories(CATEGORIES);
+      } catch (e) { }
+    }
+    function fillSubOptions(cat, value) {
+      const c = CATEGORIES.find(x => x.slug === cat);
+      document.getElementById('fSub').innerHTML = '<option value="">—</option>' + (c ? c.subs.map(s => `<option ${s === value ? 'selected' : ''}>${esc(s)}</option>`).join('') : '');
+    }
+
     async function loadProducts() {
       try {
-        const r = await fetch(API + '/products');
+        // admin endpoint: includes drafts and review flags
+        const r = await fetch(API + '/admin/products', { headers: { Authorization: 'Bearer ' + token } });
+        if (!r.ok) throw new Error();
         allProducts = await r.json();
-        renderProducts(allProducts);
+        if (!CATEGORIES.length) await loadCategories();
+        filterProducts();
       } catch (e) { toast('❌ Failed to load products'); }
     }
 
     function renderProducts(list) {
-      document.getElementById('prodTable').innerHTML = list.map(p => `
+      const shown = list.slice(0, prodLimit);
+      document.getElementById('prodCount').textContent = `${list.length} product${list.length !== 1 ? 's' : ''}`;
+      document.getElementById('prodMore').style.display = list.length > prodLimit ? '' : 'none';
+      document.getElementById('prodTable').innerHTML = shown.map(p => {
+        const flags = (p.importMeta && p.importMeta.flags) || [];
+        const thumb = p.images && p.images[0] ? `<img src="${esc(p.images[0].thumb)}" alt="" style="width:40px;height:40px;object-fit:contain;background:#fff;border-radius:6px">` : (p.photo1 && p.photo1.startsWith('/images/') ? '<span style="opacity:.4">🖼️</span>' : (p.icon || '📦'));
+        return `
     <tr>
-      <td style="font-size:1.3rem">${p.icon || '📦'}</td>
-      <td><b>${p.name}</b></td>
-      <td>${p.brand}</td>
-      <td>${p.cat}</td>
-      <td>Rs ${p.price.toLocaleString('en-LK')}${p.oldPrice ? `<br><small style="color:#64748b;text-decoration:line-through">Rs ${p.oldPrice.toLocaleString('en-LK')}</small>` : ''}</td>
+      <td><input type="checkbox" ${prodSelected.has(p.id) ? 'checked' : ''} onchange="this.checked?prodSelected.add(${p.id}):prodSelected.delete(${p.id})" /></td>
+      <td style="font-size:1.3rem">${thumb}</td>
+      <td><b>${esc(p.name)}</b>${p.model || p.partNumber ? `<br><small style="color:#64748b">${esc([p.model, p.partNumber].filter(Boolean).join(' · '))}</small>` : ''}</td>
+      <td>${esc(p.brand)}</td>
+      <td>${esc(p.cat)}${p.subcategory ? `<br><small style="color:#64748b">${esc(p.subcategory)}</small>` : ''}</td>
+      <td>${p.price > 0 ? 'Rs ' + p.price.toLocaleString('en-LK') : '<span style="color:#fbbf24">Contact for Price</span>'}${p.oldPrice ? `<br><small style="color:#64748b;text-decoration:line-through">Rs ${p.oldPrice.toLocaleString('en-LK')}</small>` : ''}${p.suggestedPrice ? `<br><small style="color:#818cf8" title="Calculated by the import price rule; your confirmed price was kept">suggested Rs ${p.suggestedPrice.toLocaleString('en-LK')}</small>` : ''}${p.priceStatus === 'rule' ? '<br><small style="color:#818cf8">rule price – approve by publishing</small>' : ''}</td>
       <td><span class="badge ${p.inStock ? 'in' : 'out'}">${p.inStock ? 'In Stock' : 'Out of Stock'}</span></td>
-      <td>${p.badge || '—'}</td>
+      <td><span class="badge ${p.status === 'draft' ? 'pending' : 'delivered'}">${p.status === 'draft' ? 'Draft' : 'Published'}</span>${flags.length ? `<br><small style="color:#fbbf24" title="${esc(flags.join(', '))}">⚠️ ${flags.length} to review</small>` : ''}</td>
+      <td>${esc(p.badge || '—')}</td>
       <td style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn-sm btn-edit" onclick="editProduct(${p.id})">✏️ Edit</button>
+        ${p.status === 'draft' ? `<button class="btn-sm btn-edit" style="color:#4ade80" onclick="bulkSetStatus('published',[${p.id}])">✅ Publish</button>` : `<button class="btn-sm btn-edit" onclick="bulkSetStatus('draft',[${p.id}])">📝 Unpublish</button>`}
+        <a class="btn-sm btn-edit" style="text-decoration:none" href="product-detail.html?id=${p.id}" target="_blank">👁</a>
         <button class="btn-sm btn-del" onclick="deleteProduct(${p.id})">🗑</button>
       </td>
-    </tr>`).join('');
+    </tr>`; }).join('');
     }
 
-    function filterProducts() {
+    function currentProductList() {
       const q = document.getElementById('prodSearch').value.toLowerCase();
       const cat = document.getElementById('prodCat').value;
+      const st = document.getElementById('prodStatus').value;
       let list = allProducts;
       if (cat) list = list.filter(p => p.cat === cat);
-      if (q) list = list.filter(p => p.name.toLowerCase().includes(q) || p.brand.toLowerCase().includes(q));
-      renderProducts(list);
+      if (st === 'published') list = list.filter(p => p.status !== 'draft');
+      if (st === 'draft') list = list.filter(p => p.status === 'draft');
+      if (st === 'review') list = list.filter(p => p.status === 'draft' && p.importMeta && p.importMeta.reviewRequired);
+      if (st === 'noprice') list = list.filter(p => !(p.price > 0));
+      if (q) list = list.filter(p => [p.name, p.brand, p.model, p.partNumber, p.sku].filter(Boolean).join(' ').toLowerCase().includes(q));
+      return list;
+    }
+    function filterProducts(keepLimit) {
+      if (keepLimit !== true) prodLimit = 100;
+      renderProducts(currentProductList());
+    }
+    function toggleAllProducts(on) {
+      currentProductList().slice(0, prodLimit).forEach(p => on ? prodSelected.add(p.id) : prodSelected.delete(p.id));
+      filterProducts(true);
+    }
+    // Admin approval: publish / unpublish
+    async function bulkSetStatus(status, ids) {
+      ids = ids || [...prodSelected];
+      if (!ids.length) { toast('⚠️ Select products first'); return; }
+      if (status === 'published' && ids.length > 1 && !confirm(`Publish ${ids.length} products to the live store?`)) return;
+      try {
+        const r = await fetch(API + '/admin/products/status', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ ids, status }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error);
+        toast(status === 'published' ? `✅ ${d.changed} published${d.publishedWithoutPrice ? ` (${d.publishedWithoutPrice} show "Contact for Price")` : ''}` : `📝 ${d.changed} moved to draft`);
+        prodSelected.clear();
+        loadProducts(); loadDashboard();
+      } catch (e) { toast('❌ ' + (e.message || 'Failed')); }
     }
 
     function openModal(p = null) {
@@ -951,8 +1224,12 @@
       document.getElementById('fName').value = p ? p.name : '';
       document.getElementById('fBrand').value = p ? p.brand : '';
       document.getElementById('fCat').value = p ? p.cat : 'laptops';
+      fillSubOptions(document.getElementById('fCat').value, p ? p.subcategory : '');
+      document.getElementById('fCat').onchange = e => fillSubOptions(e.target.value, '');
+      document.getElementById('fStatus').value = p && p.status === 'draft' ? 'draft' : 'published';
       document.getElementById('fIcon').value = p ? p.icon : '💻';
-      document.getElementById('fPrice').value = p ? p.price : '';
+      document.getElementById('fPrice').value = p && p.price > 0 ? p.price : '';
+      document.getElementById('fPriceHint').textContent = p && p.suggestedPrice ? `Import rule suggests Rs ${p.suggestedPrice.toLocaleString('en-LK')}` : (p && p.priceStatus === 'rule' ? 'Price calculated by the import rule — saving confirms it' : '');
       document.getElementById('fOldPrice').value = p && p.oldPrice ? p.oldPrice : '';
       document.getElementById('fBadge').value = p ? p.badge : '';
       document.getElementById('fStock').value = p ? String(p.inStock) : 'true';
@@ -989,7 +1266,9 @@
         brand: document.getElementById('fBrand').value.trim(),
         cat: document.getElementById('fCat').value,
         icon: document.getElementById('fIcon').value.trim() || '📦',
-        price: Number(document.getElementById('fPrice').value),
+        price: document.getElementById('fPrice').value ? Number(document.getElementById('fPrice').value) : null,
+        subcategory: document.getElementById('fSub').value,
+        status: document.getElementById('fStatus').value,
         oldPrice: document.getElementById('fOldPrice').value ? Number(document.getElementById('fOldPrice').value) : null,
         badge: document.getElementById('fBadge').value.trim(),
         inStock: document.getElementById('fStock').value === 'true',
@@ -1000,7 +1279,7 @@
         youtubeUrl: document.getElementById('fYoutube').value.trim() || null,
         websiteUrl: document.getElementById('fWebsite').value.trim() || null
       };
-      if (!data.name || !data.brand || !data.price) { toast('⚠️ Name, brand and price are required'); return; }
+      if (!data.name || !data.brand) { toast('⚠️ Name and brand are required'); return; }
       try {
         const url = id ? API + '/products/' + id : API + '/products';
         const method = id ? 'PUT' : 'POST';
@@ -1233,6 +1512,7 @@
     // Init
     checkAuth();
   </script>
+  <script src="admin-import.js"></script>
 </body>
 
 </html>

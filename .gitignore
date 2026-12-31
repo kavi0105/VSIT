@@ -9,3 +9,11 @@ Thumbs.db
 # Node dependencies (if any added later)
 node_modules/
 npm-debug.log
+
+# Bulk Product Import — private supplier data (never publish)
+price-lists/
+backend/storage/
+backend/backups/
+backend/db/supplier_offers.json
+backend/db/import_history.json
+backend/db/import_settings.json
